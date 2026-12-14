@@ -1,0 +1,403 @@
+"""Build the data for Empire Revival: what a past state's territory adds up to today, and back then.
+
+Map data comes from the Alt History Atlas (https://github.com/zachzc3/alt-history-atlas): its provinces
+(with population), history atlas, district layers and flags. They are copied into data/.
+
+Writes data/:
+  stats.json    per modern country (Natural Earth code): figures per person of our province
+                population (so any set of provinces can be summed), religion shares, then-figures
+                per snapshot year, nuclear warheads, plus the real countries for rankings
+  units.json    province areas, district populations used by the history atlas, capitals, big cities
+  presets.json  featured empires resolved to provinces and districts
+
+Usage:
+  python tools/build_empires.py <natural-earth folder> <alt-history-atlas folder>
+     needs ne_10m_admin_1_states_provinces.geojson, and ne_10m_populated_places_simple.geojson in
+     tools/cache/; Our World in Data CSVs are downloaded into
+     tools/cache/owid/ (CC BY 4.0; sources: World Bank, SIPRI, Pew Research Center 2025, Maddison
+     Project Database 2023, HYDE/Gapminder/UN population, FAS nuclear estimates, Energy Institute).
+"""
+import csv, glob, json, math, os, re, shutil, sys, urllib.request
+from shapely.geometry import Point, Polygon
+from shapely.ops import unary_union
+from shapely.strtree import STRtree
+
+NE, ATLAS = sys.argv[1], sys.argv[2]
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.join(HERE, '..')
+DATA = os.path.join(ATLAS, 'data')        # read from the atlas
+OUT = os.path.join(ROOT, 'data')          # write here
+shutil.copy(os.path.join(DATA, 'provinces.topo.json'), OUT)
+shutil.copy(os.path.join(DATA, 'history', 'atlas.json'), OUT)
+shutil.copytree(os.path.join(DATA, 'flags'), os.path.join(OUT, 'flags'), dirs_exist_ok=True)
+OWID = os.path.join(HERE, 'cache', 'owid')
+os.makedirs(OUT, exist_ok=True)
+os.makedirs(OWID, exist_ok=True)
+load = lambda p: json.load(open(p, encoding='utf-8'))
+
+# ---------------------------------------------------------------- Our World in Data
+CHARTS = {
+    'population': 'population', 'maddison': 'gdp-per-capita-maddison-project-database',
+    'gdp': 'gross-domestic-product', 'gdp_ppp': 'gdp-worldbank', 'mil': 'military-expenditure-total',
+    'troops': 'armed-forces-personnel', 'energy': 'primary-energy-cons', 'life': 'life-expectancy',
+    'nukes': 'nuclear-warhead-stockpiles',
+}
+RELIGIONS = ['christians', 'muslims', 'religiously_unaffiliated', 'hindus', 'buddhists', 'jews', 'other_religions']
+
+
+def owid(name, slug, extra=''):
+    path = os.path.join(OWID, name + '.csv')
+    if not os.path.exists(path):
+        url = f'https://ourworldindata.org/grapher/{slug}.csv?v=1&csvType=full&useColumnShortNames=true{extra}'
+        data = urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'}), timeout=120).read()
+        open(path, 'wb').write(data)
+    rows = list(csv.reader(open(path, encoding='utf-8')))
+    out = {}  # code -> {year: value}
+    for r in rows[1:]:
+        if len(r) < 4 or not r[3]:
+            continue
+        out.setdefault(r[1] or r[0], {})[int(r[2])] = float(r[3])
+    return out, {r[1]: r[0] for r in rows[1:] if r[1]}
+
+
+series, names = {}, {}
+for k, slug in CHARTS.items():
+    series[k], nm = owid(k, slug)
+    names.update(nm)
+for r in RELIGIONS:
+    series['rel_' + r], _ = owid('rel_' + r, 'religious-composition', '&religion=' + r)
+
+
+def latest(k, code, since=2010):
+    s = series[k].get(code)
+    if not s:
+        return None
+    y = max(s)
+    return s[y] if y >= since else None
+
+
+def interp(s, year, log=True):
+    ys = sorted(s)
+    if year <= ys[0]:
+        return s[ys[0]]
+    if year >= ys[-1]:
+        return s[ys[-1]]
+    for a, b in zip(ys, ys[1:]):
+        if a <= year <= b:
+            t = (year - a) / (b - a)
+            va, vb = s[a], s[b]
+            if log and va > 0 and vb > 0:
+                return math.exp(math.log(va) + t * (math.log(vb) - math.log(va)))
+            return va + t * (vb - va)
+
+
+def gdppc_then(code, year):
+    """Maddison GDP per person (2011 int. $). Before a country's first figure, the world figure for
+    that year times the country's lead over the world, fading out further back in time."""
+    world = series['maddison']['OWID_WRL']
+    s = series['maddison'].get(code)
+    if not s:
+        return interp(world, year)
+    first = min(s)
+    if year >= first:
+        return interp(s, year)
+    ratio = s[first] / interp(world, first)
+    return interp(world, year) * ratio ** math.exp(-(first - year) / 250)
+
+
+# Natural Earth country codes that differ from ISO / OWID
+CODE = {'KOS': 'OWID_KOS', 'SDS': 'SSD', 'PSX': 'PSE', 'SAH': 'ESH', 'KAB': 'KAZ', 'ALD': 'FIN', 'CYN': 'CYP', 'SOL': 'SOM',
+        'KAS': 'IND', 'ESB': 'GBR', 'CNM': 'CYP', 'USG': 'CUB', 'BJN': 'COL', 'SER': 'COL', 'SCR': 'CHN', 'IOA': 'AUS',
+        'ATC': 'AUS', 'CSI': 'AUS', 'CLP': 'FRA', 'PGA': None, 'ATA': None, 'SPI': None, 'BRT': 'IND', 'SAU': 'SAU'}
+
+# ---------------------------------------------------------------- provinces
+def decode(t, name):
+    tf = t['transform']
+    arcs = []
+    for arc in t['arcs']:
+        x = y = 0
+        pts = []
+        for a in arc:
+            x += a[0]; y += a[1]
+            pts.append((x * tf['scale'][0] + tf['translate'][0], y * tf['scale'][1] + tf['translate'][1]))
+        arcs.append(pts)
+
+    def ring(idxs):
+        pts = []
+        for i in idxs:
+            a = arcs[i] if i >= 0 else arcs[~i][::-1]
+            pts.extend(a if not pts else a[1:])
+        return pts
+    out = []
+    for g in t['objects'][name]['geometries']:
+        polys = [g['arcs']] if g['type'] == 'Polygon' else g['arcs'] if g['type'] == 'MultiPolygon' else []
+        parts = []
+        for rings in polys:
+            try:
+                parts.append(Polygon(ring(rings[0]), [ring(r) for r in rings[1:]]).buffer(0))
+            except Exception:
+                pass
+        out.append((g['properties'], unary_union(parts) if parts else Polygon()))
+    return out
+
+
+def km2(g):
+    """Approximate area of a lon/lat geometry in km²."""
+    if g.is_empty:
+        return 0.0
+    tot = 0.0
+    for p in getattr(g, 'geoms', [g]):
+        lat = p.centroid.y
+        tot += p.area * 111.32 * 111.32 * math.cos(math.radians(lat))
+    return tot
+
+
+provs = decode(load(os.path.join(DATA, 'provinces.topo.json')), 'provinces')
+prov_ids = [p['id'] for p, _ in provs]
+pidx = {k: i for i, k in enumerate(prov_ids)}
+ours = {}  # NE a3 -> our population
+for p, _ in provs:
+    ours[p['a3']] = ours.get(p['a3'], 0) + p.get('pop', 0)
+code_of = lambda a3: CODE.get(a3, a3)
+by_code = {}  # OWID code -> our population over all NE codes mapping to it
+for a3, v in ours.items():
+    c = code_of(a3)
+    if c:
+        by_code[c] = by_code.get(c, 0) + v
+
+atlas = load(os.path.join(DATA, 'history', 'atlas.json'))
+assert atlas['provIds'] == prov_ids, 'atlas and provinces out of step'
+YEARS = sorted({s['year'] for s in atlas['snapshots']} | {1776, 1812, 1822})
+
+# ---------------------------------------------------------------- per-country figures
+stats = {}
+for a3 in sorted(ours):
+    c = code_of(a3)
+    if not c or not by_code.get(c):
+        continue
+    base = by_code[c]  # our people in this country
+    per = lambda k: (lambda v: v / base if v is not None else None)(latest(k, c))
+    rel = {r[:3]: round(latest('rel_' + r, c, 2010) or 0, 2) for r in RELIGIONS}
+    pop_now = latest('population', c, 2015)
+    e = {
+        'name': names.get(c, a3), 'code': c,
+        'pop': round(pop_now / base, 4) if pop_now else 1,   # today's people per person of ours
+        'gdp': per('gdp'), 'ppp': per('gdp_ppp'), 'mil': per('mil'), 'troops': per('troops'),
+        'energy': per('energy'), 'life': latest('life', c),
+        'rel': rel if sum(rel.values()) > 50 else None,
+    }
+    for k in ('gdp', 'ppp', 'mil', 'troops', 'energy'):
+        if e[k] is not None:
+            e[k] = float(f'{e[k]:.5g}')
+    ph = series['population'].get(c)
+    e['popThen'] = [float(f'{interp(ph, y) / base:.4g}') for y in YEARS] if ph else None
+    e['gdppcThen'] = [round(gdppc_then(c, y)) for y in YEARS]
+    stats[a3] = {k: v for k, v in e.items() if v is not None}
+
+# real countries, for rankings (OWID codes of three letters are countries)
+real = {}
+for c, nm in names.items():
+    if len(c) != 3 and c != 'OWID_KOS':
+        continue
+    pop = latest('population', c, 2015)
+    if not pop:
+        continue
+    real[c] = {'name': nm, 'pop': pop, 'gdp': latest('gdp', c), 'ppp': latest('gdp_ppp', c), 'mil': latest('mil', c),
+               'troops': latest('troops', c), 'energy': latest('energy', c), 'nukes': latest('nukes', c, 2020) or 0}
+WORLD = {k: sum(v[k] or 0 for v in real.values()) for k in ('pop', 'gdp', 'ppp', 'mil', 'troops', 'energy')}
+for v in real.values():  # power score: mean share of the world, CINC-style
+    v['power'] = sum((v[k] or 0) / WORLD[k] for k in ('pop', 'ppp', 'mil', 'troops', 'energy')) / 5
+nukes = {c: v['nukes'] for c, v in real.items() if v['nukes']}
+
+# ---------------------------------------------------------------- capitals, cities, districts
+ptree = STRtree([g for _, g in provs])
+
+
+def prov_at(lon, lat):
+    pt = Point(lon, lat)
+    for i in ptree.query(pt):
+        if provs[i][1].contains(pt):
+            return int(i)
+    i = ptree.nearest(pt)
+    return int(i) if i is not None and provs[i][1].distance(pt) < 0.3 else None
+
+
+capitals, cities = {}, []
+for f in load(os.path.join(HERE, 'cache', 'ne_10m_populated_places_simple.geojson'))['features']:
+    p = f['properties']
+    lon, lat = p['longitude'], p['latitude']
+    if 'Admin-0 capital' in (p.get('featurecla') or '') and p.get('adm0cap'):
+        c = code_of(p['adm0_a3'])
+        if c and c not in capitals:
+            i = prov_at(lon, lat)
+            if i is not None:
+                capitals[c] = i
+    if p.get('pop_max', 0) >= 250000:
+        i = prov_at(lon, lat)
+        if i is not None:
+            cities.append([p['name'], int(p['pop_max']), i])
+cities.sort(key=lambda x: -x[1])
+for c in nukes:
+    assert c in capitals, ('no capital for', c)
+
+used = set()
+for s in atlas['snapshots']:
+    for lay, arr in (s.get('detail') or {}).items():
+        used.update(f'{lay}-{arr[k]:04d}' for k in range(0, len(arr), 2))
+districts = {}
+for path in sorted(glob.glob(os.path.join(DATA, 'admin', '*-3.topo.json'))):
+    for p, g in decode(load(path), 'u'):
+        districts[p['id']] = [p.get('pop', 0), round(km2(g)), pidx[p['p']]]
+units = {
+    'km2': [round(km2(g)) for _, g in provs],
+    'districts': {d: districts[d] for d in sorted(used) if d in districts},
+    'capitals': {c: i for c, i in capitals.items()},
+    'cities': cities[:1500],
+}
+
+# ---------------------------------------------------------------- featured empires
+N = [n['name'] for n in atlas['nations']]
+snap = {s['key']: s for s in atlas['snapshots']}
+ne_region = {f['properties']['adm1_code']: f['properties'].get('region') or ''
+             for f in load(os.path.join(NE, 'ne_10m_admin_1_states_provinces.geojson'))['features']}
+
+
+def from_atlas(key, test):
+    """Group of the territory held in snapshot `key` by nations whose name passes `test`."""
+    s = snap[key]
+    par = {N[int(k) - 1]: v for k, v in s['parents'].items()}
+    ok = lambda o: bool(o) and test(N[o - 1], par.get(N[o - 1]))
+    prov = [i for i, o in enumerate(s['owners']) if ok(o)]
+    plus, minus = [], []
+    for lay, arr in (s.get('detail') or {}).items():
+        for k in range(0, len(arr), 2):
+            d = f'{lay}-{arr[k]:04d}'
+            if d not in districts:
+                continue
+            inside = ok(arr[k + 1])
+            parent_in = ok(s['owners'][districts[d][2]])
+            if inside and not parent_in:
+                plus.append(d)
+            elif parent_in and not inside:
+                minus.append(d)
+    names_ = sorted({N[o - 1] for o in s['owners'] if ok(o)})
+    return {'prov': prov, 'plus': plus, 'minus': minus, 'names': names_}
+
+
+def modern(test):
+    """Group of modern provinces: test(a3, province name, region)."""
+    prov = [i for i, p in enumerate(provs) if test(p[0]['a3'], p[0]['n'], ne_region.get(p[0]['id'], ''))]
+    return {'prov': prov, 'plus': [], 'minus': [], 'names': []}
+
+
+def isn(*xs):
+    return lambda n, par: n in xs
+
+
+def under(*xs, also=()):
+    """The named states, anything the atlas lists under them, names ending in (X), and `also`."""
+    sfx = tuple(f'({x})' for x in xs)
+    return lambda n, par: n in xs or par in xs or n.endswith(sfx) or n in also
+
+
+UK_COLONIES = ('Canada', 'Australia', 'New Zealand', 'Union of South Africa', 'Dominion of Newfoundland', 'British Raj', 'Nigeria',
+               'Kenya', 'Sudan', 'Malaysia', 'Egypt', 'British Somaliland', 'Bahamas', 'Hong Kong', 'Gold Coast', 'Uganda',
+               'Northern Rhodesia', 'Southern Rhodesia', 'Nyasaland', 'Bechuanaland', 'Basutoland', 'Swaziland', 'Sierra Leone',
+               'Gambia', 'Burma', 'Ceylon', 'Jamaica', 'British Guiana', 'British Honduras', 'Cyprus', 'Malta', 'Aden', 'Fiji',
+               'Tanganyika Territory', 'Zanzibar', 'Transjordan', 'Kuwait', 'Bahrain', 'Qatar', 'Trucial Oman', 'Muscat and Oman',
+               'Papua', 'Trinidad and Tobago', 'Brunei', 'Sarawak', 'North Borneo')
+
+PRESETS = [
+    ('roman', 'Roman Empire', 'AD 1', 1, 'ad1', 'Rome under Augustus, the Mediterranean as an inner sea.',
+     [('Roman Empire', from_atlas('ad1', isn('Roman Empire'))), ('Client kingdoms', from_atlas('ad1', lambda n, p: p == 'Roman Empire'))]),
+    ('byzantine', 'Eastern Roman Empire', '500', 500, '500', 'The Roman Empire in the east, a generation before Justinian.',
+     [('Eastern Roman Empire', from_atlas('500', isn('Eastern Roman Empire')))]),
+    ('abbasid', 'Abbasid Caliphate', '800', 800, '800', 'The caliphate of Harun al-Rashid, from Tunisia to Central Asia.',
+     [('Abbasid Caliphate', from_atlas('800', isn('Abbasid Caliphate')))]),
+    ('carolingian', 'Carolingian Empire', '800', 800, '800', 'Charlemagne, crowned emperor in Rome on Christmas Day 800.',
+     [('Carolingian Empire', from_atlas('800', isn('Carolingian Empire')))]),
+    ('mongol', 'Mongol Empire', '1279', 1279, '1279', 'The four khanates of the Mongol Empire at its greatest extent.',
+     [('The four khanates', from_atlas('1279', isn('Great Khanate', 'Chagatai Khanate', 'Ilkhanate', 'Khanate of the Golden Horde'))),
+      ('Vassals', from_atlas('1279', lambda n, p: p == 'Mongol Empire' and n not in ('Great Khanate', 'Chagatai Khanate', 'Ilkhanate', 'Khanate of the Golden Horde')))]),
+    ('hre', 'Holy Roman Empire', '1500', 1500, '1500', 'The empire of Maximilian I, from the Low Countries to northern Italy.',
+     [('Holy Roman Empire', from_atlas('1500', isn('Holy Roman Empire')))]),
+    ('inca', 'Inca Empire', '1500', 1500, '1500', 'Tawantinsuyu along the Andes, a generation before Pizarro.',
+     [('Inca Empire', from_atlas('1500', isn('Inca Empire')))]),
+    ('spanish', 'Spanish Empire', '1600', 1600, '1600', 'Philip III: Spain, its American viceroyalties and, through the Iberian Union, Portugal.',
+     [('Spain and its colonies', from_atlas('1600', lambda n, p: n == 'Spain' or p == 'Spanish Habsburg' or n.endswith('(Spain)'))),
+      ('Portugal and its colonies (Iberian Union)', from_atlas('1600', under('Portugal')))]),
+    ('ottoman', 'Ottoman Empire', '1600', 1600, '1600', 'The Ottomans near their height, from Hungary to the Persian Gulf.',
+     [('Ottoman Empire', from_atlas('1600', isn('Ottoman Empire')))]),
+    ('mughal', 'Mughal Empire', '1700', 1700, '1700', 'Aurangzeb\'s empire, the richest state on Earth by some estimates.',
+     [('Mughal Empire', from_atlas('1700', isn('Mughal Empire')))]),
+    ('british1776', 'British Empire', '1776', 1776, '1783', 'Britain on the eve of American independence, with the Thirteen Colonies (map from 1783 data).',
+     [('British Empire', from_atlas('1783', under('United Kingdom', also=('British East India Company',)))),
+      ('Thirteen Colonies', from_atlas('1783', isn('United States')))]),
+    ('qing', 'Qing Empire', '1800', 1800, '1800', 'China under the Qianlong and Jiaqing emperors.',
+     [('Qing Empire', from_atlas('1800', isn('Qing Empire')))]),
+    ('napoleon', 'Napoleonic Empire', '1812', 1812, None, 'The French Empire at its peak, before the invasion of Russia. Built from modern provinces.',
+     [('French Empire', modern(lambda a3, n, r: a3 in ('FRA', 'BEL', 'LUX', 'NLD') or
+                                    (a3 == 'DEU' and n in ('Rheinland-Pfalz', 'Saarland', 'Nordrhein-Westfalen', 'Niedersachsen', 'Bremen', 'Hamburg')) or
+                                    (a3 == 'ITA' and r in ("Valle d'Aosta", 'Piemonte', 'Liguria', 'Toscana', 'Lazio', 'Umbria')) or
+                                    (a3 == 'CHE' and n in ('Genève', 'Valais')) or a3 == 'SVN' or
+                                    (a3 == 'HRV' and n in ('Istarska', 'Primorsko-Goranska', 'Licko-Senjska', 'Zadarska', 'Šibensko-Kninska', 'Splitsko-Dalmatinska', 'Dubrovacko-Neretvanska', 'Karlovacka')) or
+                                    (a3 == 'ESP' and r == 'Cataluña'))),
+      ('Client states', modern(lambda a3, n, r: (a3 == 'ITA' and r in ('Lombardia', 'Veneto', 'Emilia-Romagna', 'Marche', 'Trentino-Alto Adige', 'Friuli-Venezia Giulia',
+                                                                       'Abruzzo', 'Molise', 'Campania', 'Apulia', 'Basilicata', 'Calabria')) or
+                                          (a3 == 'DEU' and n not in ('Rheinland-Pfalz', 'Saarland', 'Nordrhein-Westfalen', 'Niedersachsen', 'Bremen', 'Hamburg',
+                                                                     'Brandenburg', 'Berlin', 'Schleswig-Holstein')) or
+                                          (a3 == 'POL' and n in ('Masovian', 'Łódź', 'Greater Poland', 'Kuyavian-Pomeranian', 'Lublin', 'Świętokrzyskie', 'Lesser Poland', 'Podlachian')) or
+                                          (a3 == 'CHE' and n not in ('Genève', 'Valais')) or (a3 == 'ESP' and r != 'Cataluña' and r not in ('Canary Is.', 'Ceuta', 'Melilla'))))]),
+    ('mexico1822', 'Mexican Empire', '1822', 1822, None, 'Agustín I\'s empire: New Spain from Oregon to Costa Rica. Built from modern provinces.',
+     [('Mexican Empire', modern(lambda a3, n, r: a3 in ('MEX', 'GTM', 'SLV', 'HND', 'NIC', 'CRI') or
+                                    (a3 == 'USA' and n in ('California', 'Nevada', 'Utah', 'Arizona', 'New Mexico', 'Texas', 'Colorado'))))]),
+    ('csa', 'Confederate States', '1861', 1861, '1861', 'The eleven seceded states (and West Virginia, which split from Virginia in 1863).',
+     [('Confederate States', from_atlas('1861', isn('Confederate States')))]),
+    ('russia1914', 'Russian Empire', '1914', 1914, '1914', 'The empire of Nicholas II on the eve of the First World War.',
+     [('Russian Empire', from_atlas('1914', under('Russian Empire', also=('Grand Duchy of Finland',))))]),
+    ('austria1914', 'Austria-Hungary', '1914', 1914, '1914', 'The Dual Monarchy of Franz Joseph.',
+     [('Austria-Hungary', from_atlas('1914', isn('Austria-Hungary')))]),
+    ('german1914', 'German Empire', '1914', 1914, '1914', 'The Kaiserreich and its colonies in Africa and the Pacific.',
+     [('German Empire', from_atlas('1914', isn('German Empire'))), ('Colonies', from_atlas('1914', lambda n, p: p == 'German Empire'))]),
+    ('ottoman1914', 'Ottoman Empire', '1914', 1914, '1914', 'The last years of the Ottoman Empire.',
+     [('Ottoman Empire', from_atlas('1914', isn('Ottoman Empire')))]),
+    ('british1920', 'British Empire', '1920', 1920, '1920', 'The largest empire in history, after the First World War.',
+     [('United Kingdom and colonies', from_atlas('1920', lambda n, p: n == 'United Kingdom' or p == 'United Kingdom' or n.endswith(('(UK)', '(GB)')) or n in UK_COLONIES and n not in ('Canada', 'Australia', 'New Zealand', 'Union of South Africa', 'Dominion of Newfoundland'))),
+      ('Dominions', from_atlas('1920', isn('Canada', 'Australia', 'New Zealand', 'Union of South Africa', 'Dominion of Newfoundland')))]),
+    ('france1930', 'French colonial empire', '1930', 1930, '1930', 'France and its empire between the wars.',
+     [('France', from_atlas('1930', isn('France'))), ('Colonies and mandates', from_atlas('1930', lambda n, p: p == 'France' or n.endswith('(France)') or n.startswith('French ')))]),
+    ('japan1939', 'Empire of Japan', '1939', 1939, '1939', 'Japan with Korea, Taiwan and its Pacific mandate, at war in China.',
+     [('Empire of Japan', from_atlas('1939', under('Empire of Japan', also=('Manchukuo', 'Japan'))))]),
+    ('ussr', 'Soviet Union', '1989', 1989, '1989', 'The USSR in its last years. Add the Warsaw Pact to see the whole Eastern Bloc.',
+     [('Soviet Union', from_atlas('1989', isn('Soviet Union'))),
+      ('Warsaw Pact', from_atlas('1989', isn('Poland', 'East Germany', 'Czechoslovakia', 'Hungary', 'Romania', 'Bulgaria')))]),
+    ('yugoslavia', 'Yugoslavia', '1989', 1989, '1989', 'Tito\'s federation, two years before it broke apart.',
+     [('Yugoslavia', from_atlas('1989', isn('Yugoslavia')))]),
+]
+presets = []
+for pid_, title, when, year, key, desc, groups in PRESETS:
+    gs, seen, seen_d = [], set(), set()
+    for gname, g in groups:  # a later group leaves out what an earlier one already holds
+        g = dict(g, prov=[i for i in g['prov'] if i not in seen], plus=[d for d in g['plus'] if d not in seen_d])
+        seen.update(g['prov']); seen_d.update(g['plus'])
+        if not g['prov'] and not g['plus']:
+            print('  EMPTY group', title, gname)
+            continue
+        gs.append({'name': gname, **g})
+    presets.append({'id': pid_, 'title': title, 'when': when, 'year': year, 'snap': key, 'desc': desc, 'groups': gs})
+    print(f'{title} {when}:', ' | '.join(f"{g['name']}: {len(g['prov'])} prov +{len(g['plus'])}/-{len(g['minus'])} d ({', '.join(g['names'][:6])}{'…' if len(g['names']) > 6 else ''})" for g in gs))
+
+write = lambda name, obj: json.dump(obj, open(os.path.join(OUT, name), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+wpop = series['population']['OWID_WRL']
+write('stats.json', {
+    'years': YEARS, 'countries': stats, 'nukes': nukes, 'world': WORLD,
+    'worldThen': {'pop': [round(interp(wpop, y)) for y in YEARS], 'gdppc': [round(gdppc_then('OWID_WRL', y)) for y in YEARS]},
+    'real': {c: {k: (float(f'{v:.5g}') if isinstance(v, float) else v) for k, v in r.items()} for c, r in real.items()},
+    'sources': 'Our World in Data (CC BY 4.0): World Bank (population, GDP, GDP PPP, armed forces), SIPRI (military spending), '
+               'Pew Research Center 2025 (religion, 2020), Energy Institute (energy), UN (life expectancy), FAS (nuclear warheads), '
+               'Maddison Project Database 2023 (historical GDP per person), HYDE / Gapminder / UN (historical population).',
+})
+write('units.json', units)
+write('presets.json', presets)
+for f in ('stats.json', 'units.json', 'presets.json'):
+    print(f, os.path.getsize(os.path.join(OUT, f)) // 1024, 'KB')
