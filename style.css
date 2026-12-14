@@ -59,7 +59,7 @@ main { padding: 22px 28px 60px; max-width: 1180px; }
 main > section, .two > section { margin-bottom: 28px; }
 main h3 { font-size: 1rem; margin-bottom: 12px; }
 .hero-head { display: flex; align-items: center; gap: 14px; }
-.flag { height: 40px; border-radius: 3px; box-shadow: 0 0 0 1px var(--border); }
+.flag { height: 44px; max-width: 90px; object-fit: contain; background: var(--surface-2); border-radius: 3px; box-shadow: 0 0 0 1px var(--border); }
 .hero h2 { font-size: 1.9rem; letter-spacing: -.02em; }
 .when { margin: 2px 0 0; color: var(--text-secondary); }
 .desc { margin: 10px 0; max-width: 70ch; }
@@ -107,3 +107,8 @@ main h3 { font-size: 1rem; margin-bottom: 12px; }
   .cities { columns: 2; }
   main { padding: 18px 16px 48px; }
 }
+.era { font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--text-secondary); margin: 12px 10px 4px; }
+.era:first-child { margin-top: 0; }
+.mini { object-fit: contain; }
+.credit { font-size: .75rem; color: var(--text-secondary); margin: -4px 0 10px; }
+.credit:empty { display: none; }

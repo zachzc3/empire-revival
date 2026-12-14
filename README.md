@@ -8,7 +8,7 @@ Companion to the [Alt History Atlas](https://zachzc3.github.io/alt-history-atlas
 
 ## What you can do
 
-- **24 featured empires**, from the Roman Empire in AD 1 through the British Empire of 1776 and 1920, the Napoleonic Empire of 1812, the Mexican Empire of 1822, Austria-Hungary in 1914 and the Soviet Union in 1989. Many have a second layer to switch on: client kingdoms, colonies, dominions, the Warsaw Pact.
+- **50 featured empires**, grouped by era: from Rome and Parthia in AD 1 through the Tang, Khmer, Mali, Aztec, Inca, Songhai and Safavid empires, Poland-Lithuania, the Swedish and Dutch empires, the British Empire of 1776 and 1920, Napoleon's empire, Gran Colombia, the Republic of Texas, the Kingdom of Prussia, the Empire of Brazil, Austria-Hungary, the United Arab Republic and the Soviet Union in 1989. Each shows a flag or emblem of its time. Many have a second layer to switch on: client kingdoms, colonies, dominions, the Warsaw Pact.
 - **Any state in history**: search about 1,800 states across the atlas's 33 maps, such as Venice, Prussia or the Mali Empire, with their colonies and dependencies as an option.
 - **Today's figures**: population, area, GDP (market and purchasing power), GDP per person, military spending, armed forces, nuclear warheads, a power score and life expectancy, each ranked against the countries of today, with the real country closest in size.
 - **Back then**: population and GDP in the empire's own year, and its share of the world.
@@ -27,7 +27,7 @@ Companion to the [Alt History Atlas](https://zachzc3.github.io/alt-history-atlas
 
 - Our World in Data (CC BY 4.0), which republishes: World Bank (population, GDP, armed forces), SIPRI (military spending), Pew Research Center 2025 (religion), Energy Institute (energy), UN (life expectancy), Federation of American Scientists (nuclear warheads), Maddison Project Database 2023, HYDE.
 - Maps from the Alt History Atlas: Natural Earth (public domain), geoBoundaries, historical-basemaps by A. Ourednik (GPL-3.0), Wikidata (CC0).
-- Flags: Wikimedia Commons (public domain) and flag-icons (MIT).
+- Flags and emblems: Wikimedia Commons, each one credited by file, author and licence under its image (public domain or Creative Commons), and flag-icons (MIT). Where a state had no flag in the modern sense, the image is an emblem, coin, glyph or portrait from its era.
 
 ## Run locally
 
@@ -44,3 +44,12 @@ python tools/build_empires.py <natural-earth folder> <alt-history-atlas folder>
 ```
 
 It copies the atlas's provinces, history maps and flags into `data/`, downloads the Our World in Data tables into `tools/cache/owid/`, and writes `data/stats.json`, `data/units.json` and `data/presets.json`. Featured empires are defined in `PRESETS` in the script.
+
+Flags and emblems come from a separate step, run before the build:
+
+```
+python tools/fetch_emblems.py            # fetch any that are missing
+python tools/fetch_emblems.py prussia    # fetch one again
+```
+
+It writes `data/emblems/` and `data/emblems/credits.json`; the choices are in `EMBLEMS` at the top of the script. Commons rate-limits, so it is slow on purpose.

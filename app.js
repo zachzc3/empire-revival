@@ -89,12 +89,12 @@ function fromAtlas(si, nation, deps) {
 }
 function fromPreset(p) {
   const s = p.snap && atlas.snapshots.find(x => x.key === p.snap);
-  let flag = '';
-  if (s && s.flags) {
+  let flag = p.emblem || '';
+  if (!flag && s && s.flags) {
     const n = p.groups[0].names[0], i = N.findIndex(x => x.name === n) + 1;
     if (i && s.flags[i]) flag = 'data/flags/' + s.flags[i];
   }
-  return { id: p.id, title: p.title, when: p.when, year: p.year, snap: p.snap, desc: p.desc, flag,
+  return { id: p.id, title: p.title, when: p.when, year: p.year, snap: p.snap, desc: p.desc, flag, credit: p.credit,
     groups: p.groups.map((g, k) => ({ ...g, on: k === 0 })) };
 }
 
@@ -185,7 +185,11 @@ function render() {
   $('when').textContent = t.when;
   $('desc').textContent = t.desc || '';
   $('flag').hidden = !t.flag;
-  if (t.flag) $('flag').src = t.flag;
+  if (t.flag) { $('flag').src = t.flag; $('flag').alt = `Flag or emblem: ${t.title}`; }
+  const cr = t.credit;
+  const by = cr && cr.author && cr.author.length <= 40 && !/^(see|attribut|unknown|drawing|own work|this file|derivative)/i.test(cr.author) ? ' by ' + esc(cr.author) : '';
+  $('credit').innerHTML = cr ? `Image: <a href="${esc(cr.page)}" target="_blank" rel="noopener">${esc(cr.file.replace(/\.(svg|png|jpe?g)$/i, ''))}</a>` +
+    `${by}, ${esc(cr.license)}, via Wikimedia Commons` : '';
   $('groups').innerHTML = t.groups.length > 1 ? t.groups.map((g, k) =>
     `<label><input type="checkbox" data-k="${k}"${g.on ? ' checked' : ''}${k === 0 ? ' disabled' : ''}><span class="sw" style="background:${SERIES[k % 3]}"></span>${esc(g.name)}</label>`).join('') : '';
   const o = compute(t);
@@ -281,10 +285,15 @@ function drawMap(t, o) {
 }
 
 // ---------------------------------------------------------------- side panel
+const ERAS = [[500, 'Ancient'], [1500, 'Medieval'], [1800, 'Early modern'], [1900, '19th century'], [1e9, '20th century']];
+const eraOf = y => ERAS.find(([end]) => y < end)[1];
 function renderFeatured() {
+  let last = '';
   $('featured').innerHTML = presets.map(p => {
-    const t = fromPreset(p);
-    return `<button data-id="${p.id}">${t.flag ? `<img class="mini" src="${esc(t.flag)}" alt="">` : '<span class="mini blank"></span>'}<span>${esc(p.title)}</span><span class="yr">${esc(p.when)}</span></button>`;
+    const t = fromPreset(p), era = eraOf(p.year);
+    const head = era !== last ? `<div class="era">${era}</div>` : '';
+    last = era;
+    return head + `<button data-id="${p.id}">${t.flag ? `<img class="mini" src="${esc(t.flag)}" alt="">` : '<span class="mini blank"></span>'}<span>${esc(p.title)}</span><span class="yr">${esc(p.when)}</span></button>`;
   }).join('');
   $('featured').onclick = e => { const b = e.target.closest('button'); if (b) location.hash = b.dataset.id; };
 }

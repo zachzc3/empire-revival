@@ -167,7 +167,7 @@ for a3, v in ours.items():
 
 atlas = load(os.path.join(DATA, 'history', 'atlas.json'))
 assert atlas['provIds'] == prov_ids, 'atlas and provinces out of step'
-YEARS = sorted({s['year'] for s in atlas['snapshots']} | {1776, 1812, 1822})
+YEARS = sorted({s['year'] for s in atlas['snapshots']} | {1776, 1812, 1822, 1823, 1825, 1836, 1871, 1958})
 
 # ---------------------------------------------------------------- per-country figures
 stats = {}
@@ -373,6 +373,64 @@ PRESETS = [
       ('Warsaw Pact', from_atlas('1989', isn('Poland', 'East Germany', 'Czechoslovakia', 'Hungary', 'Romania', 'Bulgaria')))]),
     ('yugoslavia', 'Yugoslavia', '1989', 1989, '1989', 'Tito\'s federation, two years before it broke apart.',
      [('Yugoslavia', from_atlas('1989', isn('Yugoslavia')))]),
+
+    ('parthian', 'Parthian Empire', 'AD 1', 1, 'ad1', 'Rome\'s great rival in the east, from the Euphrates to the Indus.',
+     [('Parthian Empire', from_atlas('ad1', isn('Parthian Empire')))]),
+    ('gupta', 'Gupta Empire', '500', 500, '500', 'The golden age of classical India, in its last decades.',
+     [('Gupta Empire', from_atlas('500', isn('Gupta Empire')))]),
+    ('tang', 'Tang Empire', '800', 800, '800', 'China under the Tang, after the An Lushan rebellion.',
+     [('Tang Empire', from_atlas('800', isn('Tang Empire')))]),
+    ('kievan', 'Kievan Rus\'', '1066', 1066, '1066', 'The Rus\' principalities ruled from Kyiv.',
+     [('Kievan Rus\'', from_atlas('1066', isn('Kievan Rus')))]),
+    ('seljuk', 'Seljuk Empire', '1066', 1066, '1066', 'The Great Seljuks, five years before Manzikert.',
+     [('Seljuk Empire', from_atlas('1066', isn('Seljuk Empire')))]),
+    ('khmer', 'Khmer Empire', '1066', 1066, '1066', 'The empire of Angkor across mainland Southeast Asia.',
+     [('Khmer Empire', from_atlas('1066', isn('Khmer Empire')))]),
+    ('mali', 'Mali Empire', '1279', 1279, '1279', 'The empire of Sundiata\'s heirs, a generation before Mansa Musa.',
+     [('Mali Empire', from_atlas('1279', isn('Mali')))]),
+    ('timurid', 'Timurid Empire', '1492', 1492, '1492', 'Tamerlane\'s successors in Persia and Central Asia.',
+     [('Timurid Emirates', from_atlas('1492', isn('Timurid Emirates')))]),
+    ('ming', 'Ming Empire', '1500', 1500, '1500', 'China under the Hongzhi Emperor.',
+     [('Ming Empire', from_atlas('1500', isn('Ming Chinese Empire')))]),
+    ('aztec', 'Aztec Empire', '1500', 1500, '1500', 'The Triple Alliance of Tenochtitlan, two decades before Cortés.',
+     [('Aztec Empire', from_atlas('1500', isn('Aztec Empire')))]),
+    ('kalmar', 'Kalmar Union', '1500', 1500, '1500', 'Denmark, Norway and Sweden under one crown.',
+     [('Kalmar Union', from_atlas('1500', isn('Kalmar Union')))]),
+    ('venice', 'Republic of Venice', '1500', 1500, '1500', 'The Serenissima, from the Veneto down the Adriatic.',
+     [('Republic of Venice', from_atlas('1500', isn('Venice')))]),
+    ('songhai', 'Songhai Empire', '1530', 1530, '1530', 'The largest state in West African history, under the Askia dynasty.',
+     [('Songhai Empire', from_atlas('1530', isn('Songhai')))]),
+    ('polandlithuania', 'Poland-Lithuania', '1600', 1600, '1600', 'The Commonwealth of Both Nations, from the Baltic to the Black Sea steppe.',
+     [('Poland-Lithuania', from_atlas('1600', isn('Poland-Lithuania')))]),
+    ('safavid', 'Safavid Empire', '1600', 1600, '1600', 'Persia under Shah Abbas the Great.',
+     [('Safavid Empire', from_atlas('1600', isn('Safavid Empire')))]),
+    ('sweden', 'Swedish Empire', '1650', 1648, '1650', 'Sweden as a great power after the Thirty Years\' War.',
+     [('Swedish Empire', from_atlas('1650', isn('Sweden')))]),
+    ('dutch', 'Dutch Empire', '1700', 1700, '1700', 'The Dutch Republic and the trading empire of the VOC.',
+     [('Dutch Republic', from_atlas('1700', isn('Dutch Republic'))),
+      ('Colonies', from_atlas('1700', lambda n, p: n not in ('Dutch Brazil', 'New Amsterdam') and (p == 'Netherlands' or n.startswith('Dutch ') or n.endswith(('(Dutch)', '(Netherlands)')))))]),
+    ('austria1815', 'Austrian Empire', '1815', 1815, '1815', 'The Habsburg empire of Metternich after the Congress of Vienna.',
+     [('Austrian Empire', from_atlas('1815', isn('Austrian Empire')))]),
+    ('persia1815', 'Qajar Persia', '1815', 1815, '1815', 'Persia before it lost the Caucasus to Russia in 1828.',
+     [('Persia', from_atlas('1815', isn('Persia')))]),
+    ('centralamerica', 'Federal Republic of Central America', '1823', 1823, None, 'The union of the five Central American states after independence. Built from modern provinces.',
+     [('Central America', modern(lambda a3, n, r: a3 in ('GTM', 'SLV', 'HND', 'NIC', 'CRI')))]),
+    ('grancolombia', 'Gran Colombia', '1825', 1825, None, 'Bolívar\'s republic: Colombia, Venezuela, Ecuador and Panama. Built from modern provinces.',
+     [('Gran Colombia', modern(lambda a3, n, r: a3 in ('COL', 'VEN', 'ECU', 'PAN')))]),
+    ('texas', 'Republic of Texas', '1836', 1836, None, 'The Lone Star Republic: today\'s Texas. Its claims also reached into five more states. Built from modern provinces.',
+     [('Republic of Texas', modern(lambda a3, n, r: a3 == 'USA' and n == 'Texas'))]),
+    ('sokoto', 'Sokoto Caliphate', '1861', 1861, '1861', 'The largest state in 19th-century West Africa, founded by Usman dan Fodio.',
+     [('Sokoto Caliphate', from_atlas('1861', isn('Sokoto Caliphate')))]),
+    ('prussia', 'Kingdom of Prussia', '1871', 1871, None, 'Prussia within the new German Empire, after taking Hanover, Hesse-Kassel and Schleswig-Holstein. Built from modern provinces.',
+     [('Kingdom of Prussia', modern(lambda a3, n, r: (a3 == 'DEU' and n in ('Brandenburg', 'Berlin', 'Sachsen-Anhalt', 'Niedersachsen', 'Schleswig-Holstein',
+                                                                            'Nordrhein-Westfalen', 'Hessen', 'Rheinland-Pfalz', 'Saarland')) or
+                                        (a3 == 'POL' and n in ('West Pomeranian', 'Pomeranian', 'Kuyavian-Pomeranian', 'Greater Poland', 'Lubusz',
+                                                               'Lower Silesian', 'Opole', 'Silesian', 'Warmian-Masurian')) or
+                                        (a3 == 'RUS' and n == 'Kaliningrad')))]),
+    ('brazil1880', 'Empire of Brazil', '1880', 1880, '1880', 'The empire of Pedro II, the last monarchy in the Americas.',
+     [('Empire of Brazil', from_atlas('1880', isn('Kingdom of Brazil')))]),
+    ('uar', 'United Arab Republic', '1958', 1958, None, 'Egypt and Syria united under Nasser, 1958 to 1961. Built from modern provinces.',
+     [('United Arab Republic', modern(lambda a3, n, r: a3 in ('EGY', 'SYR')))]),
 ]
 presets = []
 for pid_, title, when, year, key, desc, groups in PRESETS:
@@ -398,6 +456,14 @@ write('stats.json', {
                'Maddison Project Database 2023 (historical GDP per person), HYDE / Gapminder / UN (historical population).',
 })
 write('units.json', units)
+presets.sort(key=lambda p: p['year'])
+credits_path = os.path.join(OUT, 'emblems', 'credits.json')
+credits = load(credits_path) if os.path.exists(credits_path) else {}
+for p in presets:  # flags and emblems from tools/fetch_emblems.py
+    img = credits.get(p['id'], {}).get('img', p['id'] + '.png')
+    if p['id'] in credits and os.path.exists(os.path.join(OUT, 'emblems', img)):
+        p['emblem'] = f"data/emblems/{img}"
+        p['credit'] = credits[p['id']]
 write('presets.json', presets)
 for f in ('stats.json', 'units.json', 'presets.json'):
     print(f, os.path.getsize(os.path.join(OUT, f)) // 1024, 'KB')

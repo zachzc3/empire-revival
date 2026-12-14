@@ -1,0 +1,320 @@
+{
+ "roman": {
+  "file": "Vexilloid of the Roman Empire.svg",
+  "license": "CC BY 3.0",
+  "author": "Ssolbergj",
+  "page": "https://commons.wikimedia.org/wiki/File:Vexilloid_of_the_Roman_Empire.svg"
+ },
+ "byzantine": {
+  "file": "Labarum of Constantine I.svg",
+  "license": "CC BY-SA 3.0",
+  "author": "TRAJAN 117",
+  "page": "https://commons.wikimedia.org/wiki/File:Labarum_of_Constantine_I.svg"
+ },
+ "gupta": {
+  "img": "gupta.png",
+  "file": "Narasimhagupta Baladitya Circa 495-530 CE.jpg",
+  "license": "CC BY-SA 3.0",
+  "author": "CNG Coins",
+  "page": "https://commons.wikimedia.org/wiki/File:Narasimhagupta_Baladitya_Circa_495-530_CE.jpg"
+ },
+ "abbasid": {
+  "file": "Abbasid banner.svg",
+  "license": "Public domain",
+  "author": "Ec.Domnowall",
+  "page": "https://commons.wikimedia.org/wiki/File:Abbasid_banner.svg"
+ },
+ "carolingian": {
+  "img": "carolingian.png",
+  "file": "Monogramme Karolus, Aachen, Germany.jpg",
+  "license": "CC0",
+  "author": "Jebulon",
+  "page": "https://commons.wikimedia.org/wiki/File:Monogramme_Karolus,_Aachen,_Germany.jpg"
+ },
+ "tang": {
+  "file": "Flag of the Late Tang dynasty army (rectangle).svg",
+  "license": "CC BY-SA 4.0",
+  "author": "Lệ Xuân",
+  "page": "https://commons.wikimedia.org/wiki/File:Flag_of_the_Late_Tang_dynasty_army_(rectangle).svg"
+ },
+ "seljuk": {
+  "img": "seljuk.png",
+  "file": "Double-headed eagle of the Sultanate of Rum.svg",
+  "license": "CC0",
+  "author": "Samhanin",
+  "page": "https://commons.wikimedia.org/wiki/File:Double-headed_eagle_of_the_Sultanate_of_Rum.svg"
+ },
+ "khmer": {
+  "img": "khmer.png",
+  "file": "Flag of Cambodia.svg",
+  "license": "Public domain",
+  "author": "Unknown authorUnknown author",
+  "page": "https://commons.wikimedia.org/wiki/File:Flag_of_Cambodia.svg"
+ },
+ "mongol": {
+  "file": "Bunchuk.png",
+  "license": "Public domain",
+  "author": "LonelyKoyote",
+  "page": "https://commons.wikimedia.org/wiki/File:Bunchuk.png"
+ },
+ "timurid": {
+  "img": "timurid.png",
+  "file": "Three annulets symbol of the Timurid Empire.png",
+  "license": "CC BY-SA 4.0",
+  "author": "पाटलिपुत्र",
+  "page": "https://commons.wikimedia.org/wiki/File:Three_annulets_symbol_of_the_Timurid_Empire.png"
+ },
+ "hre": {
+  "file": "Banner of the Holy Roman Emperor (after 1400).svg",
+  "license": "CC BY-SA 3.0",
+  "author": "David Liuzzo, eagle by N3MO (re-uploaded by Dragovit)",
+  "page": "https://commons.wikimedia.org/wiki/File:Banner_of_the_Holy_Roman_Emperor_without_haloes_(1400-1806).svg"
+ },
+ "inca": {
+  "img": "inca.png",
+  "file": "Mascaipacha of the Inca Empire.svg",
+  "license": "CC BY-SA 4.0",
+  "author": "JMvanDijk",
+  "page": "https://commons.wikimedia.org/wiki/File:Mascaipacha_of_the_Inca_Empire.svg"
+ },
+ "ming": {
+  "img": "ming.png",
+  "file": "Portrait of Emperor Hongzhi (9863884744).jpg",
+  "license": "CC0",
+  "author": "Gary Todd from Xinzheng, China",
+  "page": "https://commons.wikimedia.org/wiki/File:Portrait_of_Emperor_Hongzhi_(9863884744).jpg"
+ },
+ "aztec": {
+  "img": "aztec.png",
+  "file": "Tenochtitlan Glyph ZP.svg",
+  "license": "Public domain",
+  "author": "XcepticZP",
+  "page": "https://commons.wikimedia.org/wiki/File:Tenochtitlan_Glyph_ZP.svg"
+ },
+ "kalmar": {
+  "file": "Flag of the Kalmar Union.svg",
+  "license": "Public domain",
+  "author": "ThrashedParanoid",
+  "page": "https://commons.wikimedia.org/wiki/File:Flag_of_the_Kalmar_Union.svg"
+ },
+ "songhai": {
+  "img": "songhai.png",
+  "file": "Askia.jpg",
+  "license": "CC BY-SA 3.0",
+  "author": "Taguelmoust",
+  "page": "https://commons.wikimedia.org/wiki/File:Askia.jpg"
+ },
+ "spanish": {
+  "file": "Flag of Cross of Burgundy.svg",
+  "license": "Public domain",
+  "author": "Ningyou.",
+  "page": "https://commons.wikimedia.org/wiki/File:Flag_of_Cross_of_Burgundy.svg"
+ },
+ "polandlithuania": {
+  "file": "Coat of arms of the Polish-Lithuanian Commonwealth.svg",
+  "license": "CC BY-SA 3.0",
+  "author": "Avalokitesvara This W3C-unspecified vector image was created with Inkscape . using ,  by Sodacan,  by Orem and unpublish",
+  "page": "https://commons.wikimedia.org/wiki/File:Coat_of_arms_of_the_Polish-Lithuanian_Commonwealth.svg"
+ },
+ "safavid": {
+  "file": "Safavid Flag.svg",
+  "license": "Public domain",
+  "author": "Safavid_Flag.png: Orange Tuesday (talk)\nThe original uploader was Orange Tuesday at English Wikipedia.\n\nderivative work:",
+  "page": "https://commons.wikimedia.org/wiki/File:Safavid_Flag.svg"
+ },
+ "ottoman": {
+  "file": "Flag of the Ottoman Empire (1453-1844).svg",
+  "license": "Public domain",
+  "author": "Guilherme Paula",
+  "page": "https://commons.wikimedia.org/wiki/File:Fictitious_Ottoman_flag_2.svg"
+ },
+ "sweden": {
+  "file": "Flag of Sweden.svg",
+  "license": "Public domain",
+  "author": "Jon Harald Søby and others.",
+  "page": "https://commons.wikimedia.org/wiki/File:Flag_of_Sweden.svg"
+ },
+ "mughal": {
+  "img": "mughal.png",
+  "file": "Alam of the Mughal Empire.svg",
+  "license": "CC BY-SA 3.0",
+  "author": "TRAJAN 117",
+  "page": "https://commons.wikimedia.org/wiki/File:Alam_of_the_Mughal_Empire.svg"
+ },
+ "dutch": {
+  "file": "Statenvlag.svg",
+  "license": "Public domain",
+  "author": "Dr. Feelgood",
+  "page": "https://commons.wikimedia.org/wiki/File:Statenvlag.svg"
+ },
+ "british1776": {
+  "file": "Flag of Great Britain (1707–1800).svg",
+  "license": "Public domain",
+  "author": "Hoshie",
+  "page": "https://commons.wikimedia.org/wiki/File:Flag_of_Great_Britain_(1707%E2%80%931800).svg"
+ },
+ "qing": {
+  "file": "Flag of China (1889–1912).svg",
+  "license": "Public domain",
+  "author": "Original: zh:清朝政府 Vector:  Sodacan",
+  "page": "https://commons.wikimedia.org/wiki/File:Flag_of_China_(1889%E2%80%931912).svg"
+ },
+ "napoleon": {
+  "file": "Imperial Standard of Napoléon I.svg",
+  "license": "CC BY-SA 3.0",
+  "author": "Mnmazur",
+  "page": "https://commons.wikimedia.org/wiki/File:Imperial_Standard_of_Napol%C3%A9on_I.svg"
+ },
+ "austria1815": {
+  "file": "Flag of the Habsburg Monarchy.svg",
+  "license": "Public domain",
+  "author": "ThrashedParanoid and Peregrine981.",
+  "page": "https://commons.wikimedia.org/wiki/File:Flag_of_the_Habsburg_Monarchy.svg"
+ },
+ "mexico1822": {
+  "img": "mexico1822.png",
+  "file": "Flag of Mexico (1821-1823).svg",
+  "license": "Public domain",
+  "author": "TownDown",
+  "page": "https://commons.wikimedia.org/wiki/File:Flag_of_Mexico_(1821-1823).svg"
+ },
+ "centralamerica": {
+  "file": "Flag of the Federal Republic of Central America.svg",
+  "license": "CC BY-SA 2.5",
+  "author": "Huhsunqu",
+  "page": "https://commons.wikimedia.org/wiki/File:Flag_of_the_Federal_Republic_of_Central_America.svg"
+ },
+ "grancolombia": {
+  "file": "Flag of Gran Colombia.svg",
+  "license": "CC BY-SA 3.0",
+  "author": "Milenioscuro",
+  "page": "https://commons.wikimedia.org/wiki/File:Flag_of_Gran_Colombia.svg"
+ },
+ "texas": {
+  "file": "Flag of Texas.svg",
+  "license": "Public domain",
+  "author": "Paul B. Joiner",
+  "page": "https://commons.wikimedia.org/wiki/File:Flag_of_Texas.svg"
+ },
+ "csa": {
+  "file": "Flag of the Confederate States (1861–1863).svg",
+  "license": "Public domain",
+  "author": "Original: Nicola Marschall (1829–1917) Vector:  Ariane Schmidt",
+  "page": "https://commons.wikimedia.org/wiki/File:Flag_of_the_Confederate_States_(1861%E2%80%931863).svg"
+ },
+ "sokoto": {
+  "file": "Flag of the Sokoto Caliphate.svg",
+  "license": "Public domain",
+  "author": "Orange Tuesday (talk)",
+  "page": "https://commons.wikimedia.org/wiki/File:Flag_of_the_Sokoto_Caliphate.svg"
+ },
+ "russia1914": {
+  "file": "Flag of Russia.svg",
+  "license": "Public domain",
+  "author": "Peter the Great",
+  "page": "https://commons.wikimedia.org/wiki/File:Flag_of_Russia.svg"
+ },
+ "austria1914": {
+  "file": "Flag of Austria-Hungary (1869-1918).svg",
+  "license": "Public domain",
+  "author": "Vectorization:  Sgt_bilko / Original:  Željko Heimer",
+  "page": "https://commons.wikimedia.org/wiki/File:Ensign_of_Austro-Hungarian_civil_fleet_(1869-1918).svg"
+ },
+ "german1914": {
+  "file": "Flag of Germany (1867–1918).svg",
+  "license": "Public domain",
+  "author": "Original: Adolf Soetbeer, Otto von Bismarck Vector:  B1mbo, Madden",
+  "page": "https://commons.wikimedia.org/wiki/File:Flag_of_Germany_(1867%E2%80%931918).svg"
+ },
+ "ottoman1914": {
+  "file": "Flag of the Ottoman Empire (1844–1922).svg",
+  "license": "Public domain",
+  "author": "User:Orwellianist",
+  "page": "https://commons.wikimedia.org/wiki/File:Flag_of_the_Ottoman_Empire_(1844%E2%80%931922).svg"
+ },
+ "british1920": {
+  "file": "Flag of the United Kingdom.svg",
+  "license": "Public domain",
+  "author": "Original: Acts of Union 1800 Vector:  Yaddah",
+  "page": "https://commons.wikimedia.org/wiki/File:Flag_of_the_United_Kingdom_(3-5).svg"
+ },
+ "france1930": {
+  "file": "Flag of France (1794–1815, 1830–1958).svg",
+  "license": "Public domain",
+  "author": "Original: Unknown Vector:  SKopp",
+  "page": "https://commons.wikimedia.org/wiki/File:Flag_of_France.svg"
+ },
+ "japan1939": {
+  "file": "Flag of Japan (1870–1999).svg",
+  "license": "Public domain",
+  "author": "kahusi - (Talk)",
+  "page": "https://commons.wikimedia.org/wiki/File:Flag_of_Japan_(1870%E2%80%931999).svg"
+ },
+ "uar": {
+  "file": "Flag of the United Arab Republic (1958–1971).svg",
+  "license": "Public domain",
+  "author": "See File history below for details.\n\nFor further informations, see also: en:Syrian Arab Republic and the en:United Arab ",
+  "page": "https://commons.wikimedia.org/wiki/File:Flag_of_the_United_Arab_Republic_(1958%E2%80%931971),_Flag_of_Syria_(1980%E2%80%932024).svg"
+ },
+ "ussr": {
+  "file": "Flag of the Soviet Union.svg",
+  "license": "Public domain",
+  "author": "СССР",
+  "page": "https://commons.wikimedia.org/wiki/File:Flag_of_the_Soviet_Union.svg"
+ },
+ "yugoslavia": {
+  "file": "Flag of Yugoslavia (1946-1992).svg",
+  "license": "Public domain",
+  "author": "Flag designed by Đorđe Andrejević-Kun[3]SVG coding: Zscout370",
+  "page": "https://commons.wikimedia.org/wiki/File:Flag_of_Yugoslavia_(1946-1992).svg"
+ },
+ "parthian": {
+  "img": "parthian.png",
+  "file": "Flag of Parthian Empire.svg",
+  "license": "Public domain",
+  "author": "HistoryKnowledge1925",
+  "page": "https://commons.wikimedia.org/wiki/File:Flag_of_Parthian_Empire.svg"
+ },
+ "kievan": {
+  "img": "kievan.png",
+  "file": "Emblem of Kievan Rus.svg",
+  "license": "Public domain",
+  "author": "Alex Tora = Alex K in Ukranian = Alex K in Japanese wiki",
+  "page": "https://commons.wikimedia.org/wiki/File:Emblem_of_Kievan_Rus.svg"
+ },
+ "mali": {
+  "img": "mali.png",
+  "file": "Catalan Atlas BNF Sheet 6 Mansa Musa (cropped).jpg",
+  "license": "Public domain",
+  "author": "attributed to Abraham Cresques",
+  "page": "https://commons.wikimedia.org/wiki/File:Catalan_Atlas_BNF_Sheet_6_Mansa_Musa_(cropped).jpg"
+ },
+ "venice": {
+  "img": "venice.png",
+  "file": "Flag of Most Serene Republic of Venice.svg",
+  "license": "Public domain",
+  "author": "F l a n k e r",
+  "page": "https://commons.wikimedia.org/wiki/File:Flag_of_Most_Serene_Republic_of_Venice.svg"
+ },
+ "persia1815": {
+  "img": "persia1815.png",
+  "file": "Portraet-af-Fath-Ali-Shah-Qajar.jpg",
+  "license": "Public domain",
+  "author": "Ahmad, presumably a pupil of Mihr Ali",
+  "page": "https://commons.wikimedia.org/wiki/File:Portraet-af-Fath-Ali-Shah-Qajar.jpg"
+ },
+ "brazil1880": {
+  "img": "brazil1880.png",
+  "file": "Flag of Brazil (1870–1889).svg",
+  "license": "Public domain",
+  "author": "Tonyjeff, based on work of Jean-Baptiste Debret",
+  "page": "https://commons.wikimedia.org/wiki/File:Flag_of_Brazil_(1870%E2%80%931889).svg"
+ },
+ "prussia": {
+  "img": "prussia.png",
+  "file": "Flag of the Kingdom of Prussia (1803-1892).svg",
+  "license": "Attribution",
+  "author": "Drawing created by David Liuzzo",
+  "page": "https://commons.wikimedia.org/wiki/File:Flag_of_the_Kingdom_of_Prussia_(1803-1892).svg"
+ }
+}
