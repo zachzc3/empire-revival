@@ -47,6 +47,7 @@ async function init() {
     $('desc').textContent = 'Open this page through a web server (see the README); opening the file directly does not work.';
     throw e;
   }
+  trueKeys = new Set(await get('data/true/index.json').catch(() => []));
   provObj = topo.objects.provinces;
   fixWinding(topo, provObj);
   feats = topojson.feature(topo, provObj).features;
@@ -97,7 +98,7 @@ function fromPreset(p) {
     if (i && s.flags[i]) flag = 'data/flags/' + s.flags[i];
   }
   return { id: p.id, title: p.title, when: p.when, year: p.year, snap: p.snap, desc: p.desc, flag, credit: p.credit,
-    groups: p.groups.map((g, k) => ({ ...g, on: k === 0 })) };
+    groups: p.groups.map((g, k) => ({ ...g, on: k === 0 || DEFAULT_ON.has(g.name) })) };
 }
 
 // ---------------------------------------------------------------- the sums
@@ -216,7 +217,8 @@ function render() {
     `<label><input type="checkbox" data-k="${k}"${g.on ? ' checked' : ''}${k === 0 ? ' disabled' : ''}><span class="sw" style="background:${SERIES[k % 3]}"></span>${esc(g.name)}</label>`).join('') : '';
   const o = compute(t);
   const line = lineageFor(t);
-  t.frame = line ? line.bounds : null;
+  // while the timeline plays, hold one frame that fits every year so the map stays still; otherwise fit this year
+  t.frame = line && tlTimer ? line.bounds : null;
   drawMap(t, o);
   renderTimeline(line, t);
 
@@ -272,6 +274,12 @@ function drawMap(t, o) {
   $('mapnote').textContent = (t.gone ? `Not on the ${t.when} map. ` : '') + (precise
     ? 'Borders as drawn in historical-basemaps, clipped to today\'s coastline. Where they cut a district, the figures count the part inside.'
     : (o.partial.size ? 'Where a border cuts through a province, its districts are drawn. ' : '') + 'Borders follow modern provinces and districts, so they are approximate.');
+}
+// a polygon whose rings run the wrong way covers the rest of the globe instead; turn such rings round
+function unglobe(m) {
+  const fix = rings => { if (rings.length && d3.geoArea({ type: 'Polygon', coordinates: [rings[0]] }) > 2 * Math.PI) rings.forEach(r => r.reverse()); };
+  if (m.type === 'Polygon') fix(m.coordinates); else if (m.type === 'MultiPolygon') m.coordinates.forEach(fix);
+  return m;
 }
 const unionBounds = (a, b) => (!a ? b || null : !b ? a : [[Math.min(a[0][0], b[0][0]), Math.min(a[0][1], b[0][1])], [Math.max(a[1][0], b[1][0]), Math.max(a[1][1], b[1][1])]]);
 // district shapes (data/admin/<ISO>-3.topo.json), loaded the first time a border cuts through that country
@@ -329,7 +337,7 @@ function drawTerritory(svg, t, color) {
     if (T) {
       const ids = new Set(grp0.names.map(nIdx).filter(i => i && T.geo.has(i)));
       if (ids.size) {
-        const m = topojson.merge(T.t, [...ids].map(i => T.geo.get(i)));
+        const m = unglobe(topojson.merge(T.t, [...ids].map(i => T.geo.get(i))));
         g.append('path').attr('class', 'held' + (k ? ' extra' : '')).attr('fill', color(k)).attr('stroke', color(k)).attr('d', path(m))
           .attr('data-tip', `${grp0.name}: real border, clipped to today's coastline`);
         grow(path.bounds(m));
@@ -359,7 +367,7 @@ function drawTerritory(svg, t, color) {
       }
     }
     for (const [lay, geos] of exact) {
-      const m = topojson.merge(layers[lay].t, geos);
+      const m = unglobe(topojson.merge(layers[lay].t, geos));
       g.append('path').attr('class', 'held' + (k ? ' extra' : '')).attr('fill', color(k)).attr('stroke', color(k)).attr('d', path(m))
         .attr('data-tip', `${grp.name}: ${geos.length} districts`);
       grow(path.bounds(m));
@@ -367,14 +375,14 @@ function drawTerritory(svg, t, color) {
     exactProv.forEach(i => seen.add(i));
     const geoms = grp.prov.filter(i => !seen.has(i)).map(i => { seen.add(i); return provObj.geometries[i]; });
     if (geoms.length) {
-      const m = topojson.merge(topo, geoms);
+      const m = unglobe(topojson.merge(topo, geoms));
       g.append('path').attr('class', 'held' + (k ? ' extra' : '')).attr('fill', color(k)).attr('stroke', color(k)).attr('d', path(m))
         .attr('data-tip', `${grp.name}: ${geoms.length} provinces`);
       grow(path.bounds(m));
     }
     const parts = [...new Set(grp.plus.map(d => units.districts[d][2]))].filter(i => !seen.has(i));
     if (parts.length) g.append('path').attr('class', 'held partial').attr('fill', color(k)).attr('stroke', color(k))
-      .attr('d', path(topojson.merge(topo, parts.map(i => provObj.geometries[i]))))
+      .attr('d', path(unglobe(topojson.merge(topo, parts.map(i => provObj.geometries[i])))))
       .attr('data-tip', `${grp.name}: part of ${parts.length} provinces`);
   });
   svg.node().dataset.precise = anyTrue ? '1' : '';
@@ -382,13 +390,15 @@ function drawTerritory(svg, t, color) {
 }
 // ---- real historical shapes and the corrections they bring (data/true/<map>.json, from tools/build_true.py)
 const trueData = {};
-const hasTrue = key => { const s = atlas.snapshots.find(x => x.key === key); return !!s && (s.source || '').startsWith('historical-basemaps'); };
+let trueKeys = new Set();   // maps that have precise borders (data/true/index.json)
+const hasTrue = key => trueKeys.has(key);
 function needTrue(key) {
   if (!hasTrue(key)) return null;
   const d = trueData[key];
   if (d) return d.t ? d : null;
   trueData[key] = { loading: true };
   fetch(`data/true/${key}.json`).then(r => { if (!r.ok) throw new Error(key); return r.json(); }).then(j => {
+    fixWinding(j.t, j.t.objects.s);   // a ring wound the wrong way would fill the whole globe
     const geo = new Map(j.t.objects.s.geometries.map(g => [g.properties.i, g]));
     trueData[key] = { t: j.t, geo, adj: j.adj };
     rerenderAll();
@@ -534,6 +544,8 @@ const LINEAGES = [
   ['Kingdom of Sardinia', 'Italy'],
 ];
 // featured empires built from modern provinces follow the atlas state they grew from
+// extra groups a featured empire's own description counts in, so they start switched on
+const DEFAULT_ON = new Set(['Thirteen Colonies', 'Dominions']);
 const PRESET_LINE = { grancolombia: 'Colombia', prussia: 'Prussia', mexico1822: 'Mexico', napoleon: 'France' };
 let nameIdx = null;
 const lineCache = new Map();
@@ -649,8 +661,8 @@ $('tlPlay').onclick = () => {
   let i = +$('tlSlider').value;
   if (i >= line.pts.length - 1) i = -1;
   $('tlPlay').textContent = '❚❚ Pause';
-  tlGo(++i);
   tlTimer = setInterval(() => { if (i >= line.pts.length - 1) return stopPlay(); tlGo(++i); }, 1200);
+  tlGo(++i);
 };
 
 // ---------------------------------------------------------------- compare

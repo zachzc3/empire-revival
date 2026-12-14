@@ -332,7 +332,7 @@ PRESETS = [
     ('mughal', 'Mughal Empire', '1700', 1700, '1700', 'Aurangzeb\'s empire, the richest state on Earth by some estimates.',
      [('Mughal Empire', from_atlas('1700', isn('Mughal Empire')))]),
     ('british1776', 'British Empire', '1776', 1776, '1783', 'Britain on the eve of American independence, with the Thirteen Colonies (map from 1783 data).',
-     [('British Empire', from_atlas('1783', under('United Kingdom', also=('British East India Company',)))),
+     [('British Empire', from_atlas('1783', under('United Kingdom', also=('British East India Company', 'Quebec', "Rupert's Land", 'Bengal')))),
       ('Thirteen Colonies', from_atlas('1783', isn('United States')))]),
     ('qing', 'Qing Empire', '1800', 1800, '1800', 'China under the Qianlong and Jiaqing emperors.',
      [('Qing Empire', from_atlas('1800', isn('Qing Empire')))]),
