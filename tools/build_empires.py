@@ -30,6 +30,7 @@ OUT = os.path.join(ROOT, 'data')          # write here
 shutil.copy(os.path.join(DATA, 'provinces.topo.json'), OUT)
 shutil.copy(os.path.join(DATA, 'history', 'atlas.json'), OUT)
 shutil.copytree(os.path.join(DATA, 'flags'), os.path.join(OUT, 'flags'), dirs_exist_ok=True)
+shutil.copytree(os.path.join(DATA, 'admin'), os.path.join(OUT, 'admin'), dirs_exist_ok=True)  # district shapes, drawn where a border cuts a province
 OWID = os.path.join(HERE, 'cache', 'owid')
 os.makedirs(OUT, exist_ok=True)
 os.makedirs(OWID, exist_ok=True)

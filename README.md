@@ -8,6 +8,8 @@ Companion to the [Alt History Atlas](https://zachzc3.github.io/alt-history-atlas
 
 ## What you can do
 
+- **Through time**: a slider and play button under the map step through every atlas map from AD 1 to today, so you can watch a state grow, shrink and vanish (Poland from 1795 to 1918). States that renamed are followed as one line: Kievan Rus' → Muscovy → Russian Empire → USSR → Russia, Ottoman Empire → Turkey, Prussia → German Empire → Germany. The chart shows land, people then or people today at each map.
+- **District borders**: where a border cuts through a province, the map draws the districts (counties, powiats, raions) on each side. 73 countries have district shapes, Poland included.
 - **Compare mode**: press ⇄ Compare on any page to put two empires side by side: both maps at the same scale, every figure head to head with who leads and by how much, how much land they share, religion and the modern countries each covers. Links work too, e.g. `#compare/prussia/grancolombia`.
 - **50 featured empires**, grouped by era: from Rome and Parthia in AD 1 through the Tang, Khmer, Mali, Aztec, Inca, Songhai and Safavid empires, Poland-Lithuania, the Swedish and Dutch empires, the British Empire of 1776 and 1920, Napoleon's empire, Gran Colombia, the Republic of Texas, the Kingdom of Prussia, the Empire of Brazil, Austria-Hungary, the United Arab Republic and the Soviet Union in 1989. Each shows a flag or emblem of its time. Many have a second layer to switch on: client kingdoms, colonies, dominions, the Warsaw Pact.
 - **Any state in history**: search about 1,800 states across the atlas's 33 maps, such as Venice, Prussia or the Mali Empire, with their colonies and dependencies as an option.
@@ -44,7 +46,7 @@ python -m http.server 8000
 python tools/build_empires.py <natural-earth folder> <alt-history-atlas folder>
 ```
 
-It copies the atlas's provinces, history maps and flags into `data/`, downloads the Our World in Data tables into `tools/cache/owid/`, and writes `data/stats.json`, `data/units.json` and `data/presets.json`. Featured empires are defined in `PRESETS` in the script.
+It copies the atlas's provinces, history maps and flags into `data/`, downloads the Our World in Data tables into `tools/cache/owid/`, and copies the district shapes (`data/admin/`), and writes `data/stats.json`, `data/units.json` and `data/presets.json`. Featured empires are defined in `PRESETS` in the script.
 
 Flags and emblems come from a separate step, run before the build:
 

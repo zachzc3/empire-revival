@@ -54,7 +54,7 @@ async function init() {
   N = atlas.nations;
   buildSearch();
   renderFeatured();
-  window.addEventListener('hashchange', route);
+  window.addEventListener('hashchange', () => route());
   route();
 }
 
@@ -84,8 +84,10 @@ function fromAtlas(si, nation, deps) {
     if (g.prov.length || g.plus.length) { g.on = false; groups.push(g); }
   }
   const flag = s.flags && s.flags[nation] ? 'data/flags/' + s.flags[nation] : '';
-  return { title: name, when: yearLabel(s.year), year: s.year, snap: s.key, groups, flag,
-    desc: `${name} as it stood on the ${yearLabel(s.year)} map of the Alt History Atlas${s.label ? ` (${s.label})` : ''}.` };
+  const gone = !groups[0].prov.length && !groups[0].plus.length;
+  return { title: name, when: yearLabel(s.year), year: s.year, snap: s.key, groups, flag, gone,
+    desc: gone ? `${name} is not on the ${yearLabel(s.year)} map: its land was held by other states.`
+      : `${name} as it stood on the ${yearLabel(s.year)} map of the Alt History Atlas${s.label ? ` (${s.label})` : ''}.` };
 }
 function fromPreset(p) {
   const s = p.snap && atlas.snapshots.find(x => x.key === p.snap);
@@ -196,7 +198,10 @@ function render() {
   $('groups').innerHTML = t.groups.length > 1 ? t.groups.map((g, k) =>
     `<label><input type="checkbox" data-k="${k}"${g.on ? ' checked' : ''}${k === 0 ? ' disabled' : ''}><span class="sw" style="background:${SERIES[k % 3]}"></span>${esc(g.name)}</label>`).join('') : '';
   const o = compute(t);
+  const line = lineageFor(t);
+  t.frame = line ? line.bounds : null;
   drawMap(t, o);
+  renderTimeline(line, t);
 
   const share = (a, b) => (b ? ` · ${(100 * a / b).toFixed(a / b < 0.01 ? 2 : 1)}% of the world` : '');
   const miss = k => (o.missing[k] > 0.05 * o.pop ? ` · no data for ${Math.round(100 * o.missing[k] / o.pop)}% of people` : '');
@@ -241,14 +246,40 @@ function bar(name, frac, num, tip) {
 // ---------------------------------------------------------------- map
 const W = 960;
 let proj, path, H;
+let lastO = null;
 function drawMap(t, o) {
+  lastO = o;
   const svg = d3.select('#map');
-  setFrame(svg, drawTerritory(svg, t, k => SERIES[k % 3]));
-  $('mapnote').textContent = (o.partial.size ? 'Lighter shading: provinces only partly held. ' : '') +
+  setFrame(svg, unionBounds(drawTerritory(svg, t, k => SERIES[k % 3]), t.frame));
+  $('mapnote').textContent = (t.gone ? `Not on the ${t.when} map. ` : '') + (o.partial.size ? 'Where a border cuts through a province, its districts are drawn. ' : '') +
     `Borders follow modern provinces and districts, so they are approximate.`;
 }
+const unionBounds = (a, b) => (!a ? b || null : !b ? a : [[Math.min(a[0][0], b[0][0]), Math.min(a[0][1], b[0][1])], [Math.max(a[1][0], b[1][0]), Math.max(a[1][1], b[1][1])]]);
+// district shapes (data/admin/<ISO>-3.topo.json), loaded the first time a border cuts through that country
+const layers = {};
+let distByProv = null;
+function districtsOf(i) {
+  if (!distByProv) {
+    distByProv = new Map();
+    for (const d in units.districts) { const p = units.districts[d][2]; if (!distByProv.has(p)) distByProv.set(p, []); distByProv.get(p).push(d); }
+  }
+  return distByProv.get(i) || [];
+}
+const layerOf = d => d.slice(0, d.lastIndexOf('-'));
+function needLayer(lay) {
+  if (layers[lay]) return layers[lay].t ? layers[lay] : null;
+  layers[lay] = { loading: true };
+  fetch(`data/admin/${lay}.topo.json`).then(r => { if (!r.ok) throw new Error(lay); return r.json(); }).then(t => {
+    fixWinding(t, t.objects.u);
+    layers[lay] = { t, byId: new Map(t.objects.u.geometries.map(g => [g.properties.id, g])) };
+    clearTimeout(needLayer.timer);
+    needLayer.timer = setTimeout(redrawMaps, 40);
+  }).catch(() => { layers[lay] = { failed: true }; });
+  return null;
+}
+function redrawMaps() { if (cmp) renderCompare(); else if (cur && lastO) drawMap(cur, lastO); }
 // draws a territory's groups into an svg (adding the base map the first time); returns their bounds
-function drawTerritory(svg, t, color) {
+function initProj() {
   if (!proj) {
     proj = d3.geoEqualEarth().fitWidth(W, { type: 'Sphere' });
     path = d3.geoPath(proj);
@@ -256,6 +287,9 @@ function drawTerritory(svg, t, color) {
     landPath = path(topojson.merge(topo, provObj.geometries.filter(g => g.properties.a3 !== 'ATA')));
     borderPath = path(topojson.mesh(topo, provObj, (a, b) => a !== b && a.properties.a3 !== b.properties.a3));
   }
+}
+function drawTerritory(svg, t, color) {
+  initProj();
   if (svg.select('.sea').empty()) {
     svg.append('path').attr('class', 'sea').attr('d', path({ type: 'Sphere' }));
     svg.append('path').attr('class', 'land').attr('d', landPath);
@@ -266,15 +300,41 @@ function drawTerritory(svg, t, color) {
   g.selectAll('*').remove();
   let bounds = null;
   const seen = new Set();
+  const grow = b => { bounds = unionBounds(bounds, b); };
   t.groups.forEach((grp, k) => {
     if (!grp.on) return;
+    // provinces a border cuts through are drawn district by district once their layer has loaded
+    const provSet = new Set(grp.prov), plusSet = new Set(grp.plus), minusSet = new Set(grp.minus);
+    const exact = new Map();   // layer -> district geometries
+    const exactProv = new Set();
+    for (const i of new Set([...grp.plus, ...grp.minus].map(d => units.districts[d][2]))) {
+      if (seen.has(i)) continue;
+      const ds = districtsOf(i);
+      const L = ds.length && needLayer(layerOf(ds[0]));
+      if (!L) continue;
+      exactProv.add(i);
+      for (const d of ds) {
+        if (!(provSet.has(i) ? !minusSet.has(d) : plusSet.has(d))) continue;
+        const geo = L.byId.get(d);
+        if (!geo) continue;
+        const lay = layerOf(d);
+        if (!exact.has(lay)) exact.set(lay, []);
+        exact.get(lay).push(geo);
+      }
+    }
+    for (const [lay, geos] of exact) {
+      const m = topojson.merge(layers[lay].t, geos);
+      g.append('path').attr('class', 'held' + (k ? ' extra' : '')).attr('fill', color(k)).attr('d', path(m))
+        .attr('data-tip', `${grp.name}: ${geos.length} districts`);
+      grow(path.bounds(m));
+    }
+    exactProv.forEach(i => seen.add(i));
     const geoms = grp.prov.filter(i => !seen.has(i)).map(i => { seen.add(i); return provObj.geometries[i]; });
     if (geoms.length) {
       const m = topojson.merge(topo, geoms);
       g.append('path').attr('class', 'held' + (k ? ' extra' : '')).attr('fill', color(k)).attr('d', path(m))
         .attr('data-tip', `${grp.name}: ${geoms.length} provinces`);
-      const b = path.bounds(m);
-      bounds = bounds ? [[Math.min(bounds[0][0], b[0][0]), Math.min(bounds[0][1], b[0][1])], [Math.max(bounds[1][0], b[1][0]), Math.max(bounds[1][1], b[1][1])]] : b;
+      grow(path.bounds(m));
     }
     const parts = [...new Set(grp.plus.map(d => units.districts[d][2]))].filter(i => !seen.has(i));
     if (parts.length) g.append('path').attr('class', 'held partial').attr('fill', color(k))
@@ -360,8 +420,9 @@ function fromToken(tok) {
   const p = presets.find(x => x.id === tok);
   return p ? { ...fromPreset(p), tok: p.id } : null;
 }
-function route() {
+function route(stay) {
   const h = decodeURIComponent(location.hash.slice(1));
+  if (!stay && tlTimer) stopPlay();
   const c = /^compare\/([^/]*)\/?([^/]*)$/.exec(h);
   $('main').hidden = !!c; $('cmp').hidden = !c;
   if (c) {
@@ -377,9 +438,156 @@ function route() {
   const m = /^atlas\/([^/]+)\/(\d+)$/.exec(h);
   cur = (m && fromToken(`atlas.${m[1]}.${m[2]}`)) || fromToken(h) || fromToken(presets[0].id);
   render();
-  if (h) window.scrollTo(0, 0);
+  if (h && !stay) window.scrollTo(0, 0);
 }
 $('cmpBtn').onclick = () => { location.hash = `compare/${cur.tok}/`; };
+
+// ---------------------------------------------------------------- timeline
+// States that renamed or changed form are followed as one line; each map shows the name it had then.
+const LINEAGES = [
+  ['Roman Empire', 'Eastern Roman Empire', 'Byzantine Empire'],
+  ['Ottoman Empire', 'Ottoman Sultanate', 'Republic of Turkey', 'Turkey'],
+  ['Kievan Rus', 'Grand Duchy of Moscow', 'Tsardom of Muscovy', 'Russian Empire', 'USSR', 'Soviet Union', 'Russia'],
+  ['Tang Empire', 'Song Empire', 'Ming Empire', 'Ming Chinese Empire', 'Manchu Empire', 'Qing Empire', 'China', "People's Republic of China"],
+  ['Poland', 'Poland-Lithuania', 'Polish–Lithuanian Commonwealth'],
+  ['England', 'England and Ireland', 'United Kingdom'],
+  ['Kingdom of France', 'France'],
+  ['Castile', 'Castille', 'Spain', 'Spanish Habsburg'],
+  ['Austrian Empire', 'Austria-Hungary', 'Austria'],
+  ['Prussia', 'North German Confederation', 'German Empire', 'Germany', 'West Germany'],
+  ['Swedes and Goths', 'Sweden', 'Sweden–Norway'],
+  ['Denmark', 'Denmark-Norway'],
+  ['Dutch Republic', 'Netherlands'],
+  ['Safavid Empire', 'Persia', 'Iran'],
+  ['Hungary', 'Imperial Hungary'],
+  ['Portuguese Brazil', 'Viceroyalty of Brazil', 'Kingdom of Brazil', 'Brazil'],
+  ['Viceroyalty of New Spain', 'Mexico'],
+  ['Viceroyalty of New Granada', 'Colombia'],
+  ['Japan', 'Imperial Japan (Fujiwara)', 'Shogun Japan (Kamakura)', 'Japan (Warring States)', 'Imperial Japan', 'Empire of Japan'],
+  ['Mongols', 'Great Khanate', 'Mongolia'],
+  ['Golden Horde', 'Khanate of the Golden Horde'],
+  ['Kanem', 'Kanem-Bornu'],
+  ['Kingdom of Sardinia', 'Italy'],
+];
+// featured empires built from modern provinces follow the atlas state they grew from
+const PRESET_LINE = { grancolombia: 'Colombia', prussia: 'Prussia', mexico1822: 'Mexico', napoleon: 'France' };
+let nameIdx = null;
+const lineCache = new Map();
+let provB = null;
+function lineageFor(t) {
+  if (!nameIdx) nameIdx = new Map(N.map((n, i) => [n.name, i + 1]));
+  let name = null;
+  const m = /^atlas\.([^.]+)\.(\d+)$/.exec(t.tok || '');
+  if (m) name = N[+m[2] - 1].name;
+  else if (PRESET_LINE[t.id]) name = PRESET_LINE[t.id];
+  else if (t.snap) {   // the biggest of the featured view's states on its map
+    const s = atlas.snapshots.find(x => x.key === t.snap), ids = new Set(t.groups[0].names.map(n => nameIdx.get(n)));
+    const c = new Map();
+    for (const o of s.owners) if (ids.has(o)) c.set(o, (c.get(o) || 0) + 1);
+    let best = 0;
+    for (const [o, n] of c) if (n > best) { best = n; name = N[o - 1].name; }
+  }
+  if (!name) return null;
+  const names = LINEAGES.find(l => l.includes(name)) || [name];
+  const key = names.join('|');
+  if (lineCache.has(key)) return lineCache.get(key);
+  const ids = new Set(names.map(n => nameIdx.get(n)).filter(Boolean));
+  const snaps = atlas.snapshots.map((s, si) => ({ s, si })).filter(x => x.s.key !== 'cw1980');
+  const pts = snaps.map(({ s, si }) => {
+    const c = new Map();
+    for (const o of s.owners) if (ids.has(o)) c.set(o, (c.get(o) || 0) + 1);
+    let o = 0, best = 0;
+    for (const [x, n] of c) if (n > best) { best = n; o = x; }
+    return { si, key: s.key, year: s.year, o };
+  });
+  const first = pts.findIndex(p => p.o), last = pts.length - 1 - [...pts].reverse().findIndex(p => p.o);
+  if (first < 0 || last - first < 1) { lineCache.set(key, null); return null; }
+  const span = pts.slice(first, last + 1);
+  let ref = span[0].o;
+  if (!provB) provB = [];
+  initProj();
+  let bounds = null;
+  for (const p of span) {
+    if (p.o) {
+      ref = p.o;
+      const t2 = fromAtlas(p.si, p.o, false), o2 = compute(t2);
+      Object.assign(p, { name: N[p.o - 1].name, km2: o2.km2, pop: o2.pop, popThen: o2.popThen });
+      const own = atlas.snapshots[p.si].owners;
+      for (let i = 0; i < own.length; i++) if (own[i] === p.o) bounds = unionBounds(bounds, provB[i] || (provB[i] = path.bounds(feats[i])));
+    } else Object.assign(p, { name: null, km2: 0, pop: 0, popThen: 0 });
+    p.ref = ref;
+  }
+  const line = { key, names, pts: span, bounds };
+  lineCache.set(key, line);
+  return line;
+}
+let tlMetric = 'km2', tlTimer = null;
+const TL_METRIC = { km2: ['Land', v => fmtNum(v, ' km²')], popThen: ['People then', fmtNum], pop: ['People today', v => fmtNum(v)] };
+function tlIndex(line, t) {
+  const m = /^atlas\.([^.]+)\./.exec(t.tok || '');
+  if (m) return line.pts.findIndex(p => p.key === m[1]);
+  if (t.snap) { const i = line.pts.findIndex(p => p.key === t.snap); if (i >= 0) return i; }
+  let best = 0;   // built from modern provinces: the nearest map in time
+  line.pts.forEach((p, i) => { if (Math.abs(p.year - t.year) < Math.abs(line.pts[best].year - t.year)) best = i; });
+  return best;
+}
+function renderTimeline(line, t) {
+  $('timeline').hidden = !line;
+  if (!line) { stopPlay(); return; }
+  const pts = line.pts, at = tlIndex(line, t);
+  const featured = !(t.tok || '').startsWith('atlas.');
+  const present = pts.filter(p => p.o).length;
+  $('tlSpan').textContent = `${present} maps, ${yearLabel(pts[0].year)} to ${yearLabel(pts[pts.length - 1].year)}` +
+    (line.names.length > 1 ? ` · followed through ${line.names.filter(n => pts.some(p => p.name === n)).length} names` : '');
+  const sl = $('tlSlider');
+  sl.max = pts.length - 1; sl.value = at;
+  const p = pts[at];
+  $('tlNow').innerHTML = featured ? `<b>Featured view</b> · ${esc(t.when)}` :
+    `<b>${esc(yearLabel(p.year))}</b> · ${p.o ? esc(p.name) : 'not on the map'}`;
+  document.querySelectorAll('#tlMetric button').forEach(b => b.classList.toggle('on', b.dataset.m === tlMetric));
+  // chart: one series, evenly spaced like the slider's steps
+  const svg = d3.select('#tlChart'), Wc = 960, Hc = 150, ml = 64, mr = 12, mt = 10, mb = 24;
+  svg.attr('viewBox', `0 0 ${Wc} ${Hc}`).selectAll('*').remove();
+  const vals = pts.map(q => q[tlMetric] || 0), max = d3.max(vals) || 1;
+  const x = i => ml + (pts.length === 1 ? 0 : i * (Wc - ml - mr) / (pts.length - 1));
+  const y = d3.scaleLinear().domain([0, max]).nice(3).range([Hc - mb, mt]);
+  y.ticks(3).forEach(v => {
+    svg.append('line').attr('class', 'grid').attr('x1', ml).attr('x2', Wc - mr).attr('y1', y(v)).attr('y2', y(v));
+    svg.append('text').attr('class', 'ax').attr('x', ml - 8).attr('y', y(v) + 4).attr('text-anchor', 'end').text(v ? fmtNum(v).replace(' million', 'M').replace(' billion', 'B') : '0');
+  });
+  const step = Math.ceil(pts.length / 8);
+  pts.forEach((q, i) => { if (i % step === 0 || i === pts.length - 1) svg.append('text').attr('class', 'ax').attr('x', x(i)).attr('y', Hc - 6).attr('text-anchor', 'middle').text(yearLabel(q.year)); });
+  svg.append('path').attr('class', 'tl-area').attr('d', d3.area().x((d, i) => x(i)).y0(y(0)).y1(d => y(d))(vals));
+  svg.append('path').attr('class', 'tl-line').attr('d', d3.line().x((d, i) => x(i)).y(d => y(d))(vals));
+  svg.append('line').attr('class', 'tl-now').attr('x1', x(at)).attr('x2', x(at)).attr('y1', mt).attr('y2', Hc - mb);
+  pts.forEach((q, i) => {
+    svg.append('circle').attr('class', 'tl-dot' + (i === at ? ' cur' : '') + (q.o ? '' : ' gone')).attr('cx', x(i)).attr('cy', y(vals[i])).attr('r', i === at ? 6 : 4);
+    const w = (Wc - ml - mr) / Math.max(1, pts.length - 1);
+    svg.append('rect').attr('class', 'hit').attr('x', x(i) - w / 2).attr('y', 0).attr('width', w).attr('height', Hc).attr('data-i', i)
+      .attr('data-tip', `${yearLabel(q.year)} · ${q.o ? q.name + ': ' + TL_METRIC[tlMetric][1](vals[i]) : 'not on the map'}`);
+  });
+}
+function tlGo(i) {
+  const line = lineageFor(cur);
+  if (!line) return;
+  const p = line.pts[Math.max(0, Math.min(line.pts.length - 1, i))];
+  history.replaceState(null, '', `#atlas/${p.key}/${p.o || p.ref}`);
+  route(true);
+}
+function stopPlay() { clearInterval(tlTimer); tlTimer = null; $('tlPlay').textContent = '▶ Play'; }
+$('tlSlider').oninput = e => { stopPlay(); tlGo(+e.target.value); };
+$('tlChart').onclick = e => { const r = e.target.closest('.hit'); if (r) { stopPlay(); tlGo(+r.dataset.i); } };
+$('tlMetric').onclick = e => { const b = e.target.closest('button'); if (b) { tlMetric = b.dataset.m; renderTimeline(lineageFor(cur), cur); } };
+$('tlPlay').onclick = () => {
+  if (tlTimer) return stopPlay();
+  const line = lineageFor(cur);
+  if (!line) return;
+  let i = +$('tlSlider').value;
+  if (i >= line.pts.length - 1) i = -1;
+  $('tlPlay').textContent = '❚❚ Pause';
+  tlGo(++i);
+  tlTimer = setInterval(() => { if (i >= line.pts.length - 1) return stopPlay(); tlGo(++i); }, 1200);
+};
 
 // ---------------------------------------------------------------- compare
 let cmp = null;   // { a, b, slot }: two territories (or null) and which side the list fills next

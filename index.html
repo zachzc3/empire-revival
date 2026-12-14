@@ -49,6 +49,22 @@
       <figcaption id="mapnote" class="note"></figcaption>
     </figure>
 
+    <section id="timeline" class="timeline" hidden>
+      <div class="tl-head">
+        <h3>Through time</h3>
+        <span id="tlSpan" class="note"></span>
+        <div id="tlMetric" class="seg" role="group" aria-label="What the chart shows">
+          <button data-m="km2" class="on">Land</button><button data-m="popThen">People then</button><button data-m="pop">People today</button>
+        </div>
+      </div>
+      <svg id="tlChart" class="tl-chart" role="img" aria-label="Chart of the state over time"></svg>
+      <div class="tl-ctrl">
+        <button id="tlPlay" class="btn">▶ Play</button>
+        <input id="tlSlider" type="range" min="0" max="1" step="1" value="0" aria-label="Map year">
+        <span id="tlNow" class="tl-now-label"></span>
+      </div>
+    </section>
+
     <section>
       <h3>If it existed today</h3>
       <div id="today" class="tiles"></div>

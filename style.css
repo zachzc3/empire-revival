@@ -68,7 +68,7 @@ main h3 { font-size: 1rem; margin-bottom: 12px; }
 .groups .sw { width: 12px; height: 12px; border-radius: 3px; }
 .groups input { margin: 0; accent-color: var(--accent); }
 
-.map-wrap { margin: 0 0 28px; background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 8px; }
+.map-wrap { margin: 0 0 14px; background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 8px; }
 #map { display: block; width: 100%; height: auto; max-height: 460px; }
 #map .sea { fill: var(--sea); }
 #map .land { fill: var(--land); }
@@ -175,3 +175,29 @@ main[hidden] { display: none; }
   .cv { font-size: .95rem; }
   .bfly { grid-template-columns: 44px 1fr 84px 1fr 44px; font-size: .8rem; }
 }
+
+/* timeline */
+.timeline { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+.tl-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.tl-head h3 { margin: 0; }
+.tl-head .note { margin: 0; }
+.seg { margin-left: auto; display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.seg button { font: inherit; font-size: .82rem; padding: 4px 10px; background: none; border: 0; color: var(--text-secondary); cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--border); }
+.seg button.on { background: var(--surface-2); color: var(--text-primary); font-weight: 600; }
+.tl-chart { display: block; width: 100%; height: auto; margin: 8px 0 4px; }
+.tl-chart .grid { stroke: var(--border); stroke-width: 1; }
+.tl-chart .ax { fill: var(--text-secondary); font-size: 12px; font-variant-numeric: tabular-nums; }
+.tl-chart .tl-area { fill: var(--series-1); opacity: .14; }
+.tl-chart .tl-line { fill: none; stroke: var(--series-1); stroke-width: 2; }
+.tl-chart .tl-now { stroke: var(--text-primary); stroke-width: 1; stroke-dasharray: 3 3; opacity: .5; }
+.tl-chart .tl-dot { fill: var(--series-1); stroke: var(--surface-1); stroke-width: 2; }
+.tl-chart .tl-dot.gone { fill: var(--surface-1); stroke: var(--text-secondary); stroke-width: 1.5; }
+.tl-chart .tl-dot.cur { stroke: var(--text-primary); stroke-width: 2; }
+.tl-chart .hit { fill: transparent; cursor: pointer; }
+.tl-ctrl { display: flex; align-items: center; gap: 12px; }
+.tl-ctrl input[type=range] { flex: 1; accent-color: var(--accent); min-width: 0; }
+.tl-now-label { min-width: 200px; font-size: .9rem; font-variant-numeric: tabular-nums; }
+#timeline[hidden] { display: none; }
+.timeline { margin-bottom: 28px; }
+@media (max-width: 860px) { .tl-ctrl { flex-wrap: wrap; } .tl-now-label { min-width: 0; width: 100%; } .seg { margin-left: 0; } }
