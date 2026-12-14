@@ -168,6 +168,12 @@ function nearest(key, v) {
 }
 
 // ---------------------------------------------------------------- rendering
+function creditHTML(t) {
+  const cr = t.credit;
+  if (!cr) return '';
+  const by = cr.author && cr.author.length <= 40 && !/^(see|attribut|unknown|drawing|own work|this file|derivative)/i.test(cr.author) ? ' by ' + esc(cr.author) : '';
+  return `Image: <a href="${esc(cr.page)}" target="_blank" rel="noopener">${esc(cr.file.replace(/\.(svg|png|jpe?g)$/i, ''))}</a>${by}, ${esc(cr.license)}, via Wikimedia Commons`;
+}
 function tile(label, value, sub) {
   return `<div class="tile"><div class="lab">${esc(label)}</div><div class="val">${value}</div><div class="sub">${sub || '&nbsp;'}</div></div>`;
 }
@@ -186,10 +192,7 @@ function render() {
   $('desc').textContent = t.desc || '';
   $('flag').hidden = !t.flag;
   if (t.flag) { $('flag').src = t.flag; $('flag').alt = `Flag or emblem: ${t.title}`; }
-  const cr = t.credit;
-  const by = cr && cr.author && cr.author.length <= 40 && !/^(see|attribut|unknown|drawing|own work|this file|derivative)/i.test(cr.author) ? ' by ' + esc(cr.author) : '';
-  $('credit').innerHTML = cr ? `Image: <a href="${esc(cr.page)}" target="_blank" rel="noopener">${esc(cr.file.replace(/\.(svg|png|jpe?g)$/i, ''))}</a>` +
-    `${by}, ${esc(cr.license)}, via Wikimedia Commons` : '';
+  $('credit').innerHTML = creditHTML(t);
   $('groups').innerHTML = t.groups.length > 1 ? t.groups.map((g, k) =>
     `<label><input type="checkbox" data-k="${k}"${g.on ? ' checked' : ''}${k === 0 ? ' disabled' : ''}><span class="sw" style="background:${SERIES[k % 3]}"></span>${esc(g.name)}</label>`).join('') : '';
   const o = compute(t);
@@ -240,12 +243,20 @@ const W = 960;
 let proj, path, H;
 function drawMap(t, o) {
   const svg = d3.select('#map');
+  setFrame(svg, drawTerritory(svg, t, k => SERIES[k % 3]));
+  $('mapnote').textContent = (o.partial.size ? 'Lighter shading: provinces only partly held. ' : '') +
+    `Borders follow modern provinces and districts, so they are approximate.`;
+}
+// draws a territory's groups into an svg (adding the base map the first time); returns their bounds
+function drawTerritory(svg, t, color) {
   if (!proj) {
     proj = d3.geoEqualEarth().fitWidth(W, { type: 'Sphere' });
     path = d3.geoPath(proj);
     H = Math.ceil(path.bounds({ type: 'Sphere' })[1][1]);
     landPath = path(topojson.merge(topo, provObj.geometries.filter(g => g.properties.a3 !== 'ATA')));
     borderPath = path(topojson.mesh(topo, provObj, (a, b) => a !== b && a.properties.a3 !== b.properties.a3));
+  }
+  if (svg.select('.sea').empty()) {
     svg.append('path').attr('class', 'sea').attr('d', path({ type: 'Sphere' }));
     svg.append('path').attr('class', 'land').attr('d', landPath);
     svg.append('g').attr('class', 'groups');
@@ -260,28 +271,31 @@ function drawMap(t, o) {
     const geoms = grp.prov.filter(i => !seen.has(i)).map(i => { seen.add(i); return provObj.geometries[i]; });
     if (geoms.length) {
       const m = topojson.merge(topo, geoms);
-      g.append('path').attr('class', 'held').attr('fill', SERIES[k % 3]).attr('d', path(m))
+      g.append('path').attr('class', 'held' + (k ? ' extra' : '')).attr('fill', color(k)).attr('d', path(m))
         .attr('data-tip', `${grp.name}: ${geoms.length} provinces`);
       const b = path.bounds(m);
       bounds = bounds ? [[Math.min(bounds[0][0], b[0][0]), Math.min(bounds[0][1], b[0][1])], [Math.max(bounds[1][0], b[1][0]), Math.max(bounds[1][1], b[1][1])]] : b;
     }
     const parts = [...new Set(grp.plus.map(d => units.districts[d][2]))].filter(i => !seen.has(i));
-    if (parts.length) g.append('path').attr('class', 'held partial').attr('fill', SERIES[k % 3])
+    if (parts.length) g.append('path').attr('class', 'held partial').attr('fill', color(k))
       .attr('d', path(topojson.merge(topo, parts.map(i => provObj.geometries[i]))))
       .attr('data-tip', `${grp.name}: part of ${parts.length} provinces`);
   });
-  // frame the territory, keeping the map's shape
+  return bounds;
+}
+// frames the territory, keeping the map's shape; minW widens the frame (one scale for two maps). Returns the frame width.
+function setFrame(svg, bounds, minW = 0) {
   let [[x0, y0], [x1, y1]] = bounds || [[0, 0], [W, H]];
   const pad = Math.max(20, 0.08 * Math.max(x1 - x0, y1 - y0));
   x0 -= pad; y0 -= pad; x1 += pad; y1 += pad;
   const ar = W / H;
   let w = x1 - x0, h = y1 - y0;
   if (w / h < ar) { const nw = h * ar; x0 -= (nw - w) / 2; w = nw; } else { const nh = w / ar; y0 -= (nh - h) / 2; h = nh; }
+  if (w < minW) { const nh = minW / ar; x0 -= (minW - w) / 2; y0 -= (nh - h) / 2; w = minW; h = nh; }
   if (w > W) { x0 = 0; y0 = 0; w = W; h = H; }
   x0 = Math.max(Math.min(x0, W - w), 0); y0 = Math.max(Math.min(y0, H - h), 0);
   svg.attr('viewBox', `${x0.toFixed(1)} ${y0.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`);
-  $('mapnote').textContent = (o.partial.size ? 'Lighter shading: provinces only partly held. ' : '') +
-    `Borders follow modern provinces and districts, so they are approximate.`;
+  return w;
 }
 
 // ---------------------------------------------------------------- side panel
@@ -295,7 +309,7 @@ function renderFeatured() {
     last = era;
     return head + `<button data-id="${p.id}">${t.flag ? `<img class="mini" src="${esc(t.flag)}" alt="">` : '<span class="mini blank"></span>'}<span>${esc(p.title)}</span><span class="yr">${esc(p.when)}</span></button>`;
   }).join('');
-  $('featured').onclick = e => { const b = e.target.closest('button'); if (b) location.hash = b.dataset.id; };
+  $('featured').onclick = e => { const b = e.target.closest('button'); if (b) { if (cmp) pick(b.dataset.id); else location.hash = b.dataset.id; } };
 }
 let index = [];
 function buildSearch() {
@@ -322,7 +336,12 @@ function buildSearch() {
     box.innerHTML = hits.length ? hits.map(x => `<button data-h="atlas/${atlas.snapshots[x.si].key}/${x.o}"><span>${esc(x.name)}</span><span class="yr">${esc(yearLabel(x.year))}</span></button>`).join('')
       : '<div class="empty">No state by that name in the atlas.</div>';
   };
-  $('results').onclick = e => { const b = e.target.closest('button'); if (b) { location.hash = b.dataset.h; $('results').hidden = true; $('search').value = ''; } };
+  $('results').onclick = e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (cmp) pick(b.dataset.h.replace(/\//g, '.')); else location.hash = b.dataset.h;
+    $('results').hidden = true; $('search').value = '';
+  };
 }
 $('groups').onchange = e => {
   const k = e.target.dataset.k;
@@ -330,18 +349,166 @@ $('groups').onchange = e => {
   cur.groups[+k].on = e.target.checked;
   render();
 };
-function route() {
-  const h = decodeURIComponent(location.hash.slice(1));
-  const m = /^atlas\/([^/]+)\/(\d+)$/.exec(h);
+// a token names a territory in a link: a featured id, or atlas.<map key>.<nation number>
+function fromToken(tok) {
+  const m = /^atlas\.([^.]+)\.(\d+)$/.exec(tok || '');
   if (m) {
     const si = atlas.snapshots.findIndex(s => s.key === m[1]);
-    if (si >= 0 && N[+m[2] - 1]) { cur = fromAtlas(si, +m[2], true); render(); window.scrollTo(0, 0); return; }
+    if (si < 0 || !N[+m[2] - 1]) return null;
+    return { ...fromAtlas(si, +m[2], true), tok };
   }
-  const p = presets.find(x => x.id === h) || presets[0];
-  cur = fromPreset(p);
+  const p = presets.find(x => x.id === tok);
+  return p ? { ...fromPreset(p), tok: p.id } : null;
+}
+function route() {
+  const h = decodeURIComponent(location.hash.slice(1));
+  const c = /^compare\/([^/]*)\/?([^/]*)$/.exec(h);
+  $('main').hidden = !!c; $('cmp').hidden = !c;
+  if (c) {
+    const keep = tok => (cmp && cmp.a && cmp.a.tok === tok ? cmp.a : cmp && cmp.b && cmp.b.tok === tok ? cmp.b : fromToken(tok));
+    const A = keep(c[1]), B = keep(c[2]);
+    cmp = { a: A, b: B, slot: cmp && cmp.slot && (cmp.slot === 'a' || !A) ? (A ? cmp.slot : 'a') : (A ? 'b' : 'a') };
+    if (!A && B) cmp.slot = 'a';
+    renderCompare();
+    window.scrollTo(0, 0);
+    return;
+  }
+  cmp = null;
+  const m = /^atlas\/([^/]+)\/(\d+)$/.exec(h);
+  cur = (m && fromToken(`atlas.${m[1]}.${m[2]}`)) || fromToken(h) || fromToken(presets[0].id);
   render();
   if (h) window.scrollTo(0, 0);
 }
+$('cmpBtn').onclick = () => { location.hash = `compare/${cur.tok}/`; };
+
+// ---------------------------------------------------------------- compare
+let cmp = null;   // { a, b, slot }: two territories (or null) and which side the list fills next
+const SIDE = { a: 'var(--series-1)', b: 'var(--series-2)' };
+const cmpHash = () => `compare/${cmp.a ? cmp.a.tok : ''}/${cmp.b ? cmp.b.tok : ''}`;
+function pick(tok) {
+  const t = fromToken(tok);
+  if (!t) return;
+  cmp[cmp.slot] = t;
+  if (!cmp.a) cmp.slot = 'a'; else if (!cmp.b) cmp.slot = 'b';
+  location.hash = cmpHash();
+}
+function presetOptions() {
+  let html = '', era = '';
+  for (const p of presets) {
+    const e = eraOf(p.year);
+    if (e !== era) { html += (era ? '</optgroup>' : '') + `<optgroup label="${e}">`; era = e; }
+    html += `<option value="${p.id}">${esc(p.title)} (${esc(p.when)})</option>`;
+  }
+  return html + '</optgroup>';
+}
+function cmpCard(t, side) {
+  const active = cmp.slot === side ? ' active' : '';
+  const choose = `<select class="cselect" data-side="${side}" aria-label="Choose a featured empire"><option value="">${t ? 'Swap for a featured empire…' : 'Choose a featured empire…'}</option>${presetOptions()}</select>`;
+  if (!t) return `<div class="ccard empty${active}" data-side="${side}" style="--side:${SIDE[side]}">
+    <p><b>Pick a ${side === 'a' ? 'first' : 'second'} empire</b></p>
+    <p class="note">Click one in the empire list, search for any state, or choose here:</p>${choose}</div>`;
+  const groups = t.groups.length > 1 ? `<div class="groups">${t.groups.map((g, k) =>
+    `<label><input type="checkbox" data-side="${side}" data-k="${k}"${g.on ? ' checked' : ''}${k === 0 ? ' disabled' : ''}><span class="sw" style="background:${SIDE[side]};opacity:${k ? .55 : 1}"></span>${esc(g.name)}</label>`).join('')}</div>` : '';
+  return `<div class="ccard${active}" data-side="${side}" style="--side:${SIDE[side]}">
+    <div class="hero-head">${t.flag ? `<img class="flag" src="${esc(t.flag)}" alt="Flag or emblem: ${esc(t.title)}">` : ''}
+      <div><h2>${esc(t.title)}</h2><p class="when">${esc(t.when)}</p></div></div>
+    <p class="credit">${creditHTML(t)}</p>
+    ${groups}
+    <svg class="cmap" role="img" aria-label="Map of ${esc(t.title)}"></svg>
+    <div class="cfoot">${choose}<a href="#${t.tok.startsWith('atlas.') ? t.tok.replace(/\./g, '/') : t.tok}">Full page →</a></div>
+    <p class="cpick">${active ? 'Picks from the empire list fill this side' : '<button class="linkish" data-act="slot">Fill this side from the list</button>'}</p>
+  </div>`;
+}
+function renderCompare() {
+  const { a, b } = cmp;
+  document.title = `${a ? a.title : '…'} vs ${b ? b.title : '…'} · Empire Revival`;
+  const oa = a && compute(a), ob = b && compute(b);
+  let html = `<div class="cbar"><h2>Compare</h2>
+    <button class="btn" data-act="swap"${a && b ? '' : ' disabled'}>⇄ Swap sides</button>
+    <button class="btn" data-act="close">Close</button></div>
+    <div class="cgrid">${cmpCard(a, 'a')}${cmpCard(b, 'b')}</div>`;
+  if (oa && ob) {
+    let shared = 0;
+    for (const i of oa.held) if (ob.held.has(i)) shared += units.km2[i];
+    const ovl = shared > 0.01 * Math.min(oa.km2, ob.km2)
+      ? `They overlap on about ${fmtNum(shared, ' km²')}: ${Math.round(100 * shared / oa.km2)}% of ${esc(a.title)}'s land and ${Math.round(100 * shared / ob.km2)}% of ${esc(b.title)}'s.` : '';
+    html += `<p class="note cnote">Both maps are drawn at the same scale.${ovl ? ' ' + ovl : ''}</p>`;
+    const per = o => (o.pop && o.ppp ? o.ppp / o.pop : null);
+    const pct = v => (100 * v).toFixed(1) + '%';
+    const rows = [
+      ['Population', oa.pop, ob.pop, fmtNum, 'pop'],
+      ['Area', oa.km2, ob.km2, v => fmtNum(v, ' km²')],
+      ['GDP', oa.gdp, ob.gdp, money, 'gdp'],
+      ['GDP at purchasing power', oa.ppp, ob.ppp, money, 'ppp'],
+      ['GDP per person', per(oa), per(ob), v => '$' + Math.round(v).toLocaleString()],
+      ['Military spending', oa.mil, ob.mil, money, 'mil'],
+      ['Armed forces', oa.troops, ob.troops, fmtNum, 'troops'],
+      ['Nuclear warheads', oa.nukes, ob.nukes, v => (v ? v.toLocaleString() : 'None')],
+      ['Power score', oa.power, ob.power, pct, 'power'],
+      ['Life expectancy', oa.life, ob.life, v => v.toFixed(1) + ' years', null, true],
+    ];
+    html += `<section><h3>If they existed today</h3><div class="ctable">${rows.map(r => crow(...r)).join('')}</div></section>`;
+    const then = [
+      ['Population', oa.popThen, ob.popThen, fmtNum],
+      ['GDP (2011 int. $)', oa.gdpThen, ob.gdpThen, v => '$' + fmtNum(v)],
+      ['GDP per person', oa.popThen ? oa.gdpThen / oa.popThen : null, ob.popThen ? ob.gdpThen / ob.popThen : null, v => '$' + Math.round(v).toLocaleString()],
+    ];
+    html += `<section><h3>Back then: ${esc(a.when)} and ${esc(b.when)}</h3><div class="ctable">${then.map(r => crow(...r)).join('')}</div>
+      <p class="note">Each side in its own year${a.year < 1800 || b.year < 1800 ? '; before 1800 these are broad guesses' : ''}.</p></section>`;
+    // religion as a butterfly: each side's share of its own people
+    const share = o => { const tot = Object.values(o.rel).reduce((s, v) => s + Math.max(0, v), 0) || 1; return k => Math.max(0, o.rel[k] || 0) / tot; };
+    const sa = share(oa), sb = share(ob);
+    const rel = Object.keys(RELIGION).filter(k => sa(k) > 0.005 || sb(k) > 0.005).sort((x, y) => (sa(y) + sb(y)) - (sa(x) + sb(x)));
+    html += `<section><h3>Religion today</h3><div class="bfly-wrap">${rel.map(k =>
+      `<div class="bfly" data-tip="${esc(RELIGION[k])}: ${pct(sa(k))} of ${esc(a.title)}, ${pct(sb(k))} of ${esc(b.title)}">
+        <span class="num">${pct(sa(k))}</span><span class="track a"><i style="width:${(100 * sa(k)).toFixed(1)}%"></i></span>
+        <span class="lab">${esc(RELIGION[k])}</span>
+        <span class="track b"><i style="width:${(100 * sb(k)).toFixed(1)}%"></i></span><span class="num">${pct(sb(k))}</span></div>`).join('')}</div>
+      <p class="note">Share of each territory's own people (Pew Research Center, 2020).</p></section>`;
+    const list = (o, side) => {
+      const top = o.countries.slice(0, 8), maxP = top[0] ? top[0].people : 1;
+      return `<div class="bars side-${side}">${top.map(c => bar(c.name, c.people / maxP, fmtNum(c.people).replace(' million', 'M').replace(' billion', 'B'),
+        `${fmtNum(c.people)} people · ${Math.min(100, Math.round(100 * c.share))}% of ${c.name}`)).join('')}${o.countries.length > 8 ? `<p class="note">and ${o.countries.length - 8} more</p>` : ''}</div>`;
+    };
+    html += `<section><h3>Modern countries they cover</h3><div class="two">${list(oa, 'a')}${list(ob, 'b')}</div></section>`;
+  }
+  $('cmp').innerHTML = html;
+  // maps, both at the scale of the larger territory
+  const sides = [['a', a], ['b', b]].filter(([, t]) => t).map(([s, t]) => {
+    const svg = d3.select(`#cmp .ccard[data-side="${s}"] .cmap`);
+    return [svg, drawTerritory(svg, t, () => SIDE[s])];
+  });
+  const widest = Math.max(0, ...sides.map(([svg, bd]) => setFrame(svg, bd)));
+  if (sides.length === 2) sides.forEach(([svg, bd]) => setFrame(svg, bd, widest));
+  document.querySelectorAll('.featured button').forEach(x => x.classList.remove('active'));
+}
+function crow(label, va, vb, fmt, rankKey, noRatio) {
+  const ok = v => v !== null && v !== undefined && !Number.isNaN(v);
+  const show = v => (ok(v) && (v || label === 'Nuclear warheads') ? fmt(v) : '–');
+  const both = ok(va) && ok(vb) && va + vb > 0;
+  const win = both && va !== vb ? (va > vb ? 'a' : 'b') : '';
+  const ratio = win ? Math.max(va, vb) / Math.max(Math.min(va, vb), 1e-12) : 0;
+  const rtxt = !win || noRatio ? '' : Math.min(va, vb) <= 0 ? '' : ratio >= 1.05 ? `×${ratio.toFixed(ratio >= 10 ? 0 : 1)}` : 'about even';
+  const rk = (v) => (rankKey && ok(v) && v > 0 ? `<small>${ord(rank(rankKey, v))} today</small>` : '');
+  const fa = both ? va / (va + vb) : 0.5;
+  return `<div class="crow">
+    <div class="cv a${win === 'a' ? ' win' : ''}">${show(va)}${win === 'a' && rtxt ? ` <em>${rtxt}</em>` : ''}${rk(va)}</div>
+    <div class="cmid"><div class="clab">${esc(label)}</div>${both ? `<div class="split" data-tip="${esc(label)}: ${(100 * fa).toFixed(0)}% / ${(100 - 100 * fa).toFixed(0)}% of the two combined"><span class="sa" style="flex:${fa.toFixed(4)}"></span><span class="sb" style="flex:${(1 - fa).toFixed(4)}"></span></div>` : ''}</div>
+    <div class="cv b${win === 'b' ? ' win' : ''}">${show(vb)}${win === 'b' && rtxt ? ` <em>${rtxt}</em>` : ''}${rk(vb)}</div></div>`;
+}
+$('cmp').addEventListener('change', e => {
+  const el = e.target;
+  if (el.matches('select.cselect') && el.value) { cmp.slot = el.dataset.side; pick(el.value); return; }
+  if (el.dataset.k !== undefined && el.dataset.side) { cmp[el.dataset.side].groups[+el.dataset.k].on = el.checked; renderCompare(); }
+});
+$('cmp').addEventListener('click', e => {
+  const act = e.target.closest('[data-act]');
+  if (!act) return;
+  const what = act.dataset.act;
+  if (what === 'swap') { [cmp.a, cmp.b] = [cmp.b, cmp.a]; location.hash = cmpHash(); }
+  else if (what === 'close') { const t = cmp.a || cmp.b; location.hash = t ? (t.tok.startsWith('atlas.') ? t.tok.replace(/\./g, '/') : t.tok) : ''; }
+  else if (what === 'slot') { cmp.slot = act.closest('.ccard').dataset.side; renderCompare(); }
+});
 
 // ---------------------------------------------------------------- hover
 document.addEventListener('mousemove', e => {

@@ -8,6 +8,7 @@ Companion to the [Alt History Atlas](https://zachzc3.github.io/alt-history-atlas
 
 ## What you can do
 
+- **Compare mode**: press ⇄ Compare on any page to put two empires side by side: both maps at the same scale, every figure head to head with who leads and by how much, how much land they share, religion and the modern countries each covers. Links work too, e.g. `#compare/prussia/grancolombia`.
 - **50 featured empires**, grouped by era: from Rome and Parthia in AD 1 through the Tang, Khmer, Mali, Aztec, Inca, Songhai and Safavid empires, Poland-Lithuania, the Swedish and Dutch empires, the British Empire of 1776 and 1920, Napoleon's empire, Gran Colombia, the Republic of Texas, the Kingdom of Prussia, the Empire of Brazil, Austria-Hungary, the United Arab Republic and the Soviet Union in 1989. Each shows a flag or emblem of its time. Many have a second layer to switch on: client kingdoms, colonies, dominions, the Warsaw Pact.
 - **Any state in history**: search about 1,800 states across the atlas's 33 maps, such as Venice, Prussia or the Mali Empire, with their colonies and dependencies as an option.
 - **Today's figures**: population, area, GDP (market and purchasing power), GDP per person, military spending, armed forces, nuclear warheads, a power score and life expectancy, each ranked against the countries of today, with the real country closest in size.
