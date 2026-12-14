@@ -113,6 +113,23 @@ function compute(t) {
     for (const d of g.minus) { const [pop, k, i] = units.districts[d]; add(P[i].a3, -pop); km2 -= k; }
     for (const d of g.plus) { const [pop, k, i] = units.districts[d]; add(P[i].a3, pop); km2 += k; if (!held.has(i)) partial.add(i); }
   }
+  // where the real border cuts a district or province, count the part inside rather than all or nothing
+  const T = t.snap && trueData[t.snap] && trueData[t.snap].adj ? trueData[t.snap] : null;
+  if (T) {
+    const done = new Set();
+    for (const g of t.groups) {
+      if (!g.on) continue;
+      for (const n of g.names) {
+        const i = nIdx(n);
+        if (!i || done.has(i) || !T.adj[i]) continue;
+        done.add(i);
+        for (const [u, d] of T.adj[i]) {
+          if (typeof u === 'number') { add(P[u].a3, d * (P[u].pop || 0)); km2 += d * units.km2[u]; }
+          else { const x = units.districts[u]; if (x) { add(P[x[2]].a3, d * x[0]); km2 += d * x[1]; } }
+        }
+      }
+    }
+  }
   const o = { km2, pop: 0, gdp: 0, ppp: 0, mil: 0, troops: 0, energy: 0, popThen: 0, gdpThen: 0, nukes: 0,
     rel: {}, life: 0, lifeW: 0, missing: { gdp: 0, mil: 0, troops: 0 }, countries: [], held, partial };
   for (const [a3, p] of pieces) {
@@ -251,8 +268,10 @@ function drawMap(t, o) {
   lastO = o;
   const svg = d3.select('#map');
   setFrame(svg, unionBounds(drawTerritory(svg, t, k => SERIES[k % 3]), t.frame));
-  $('mapnote').textContent = (t.gone ? `Not on the ${t.when} map. ` : '') + (o.partial.size ? 'Where a border cuts through a province, its districts are drawn. ' : '') +
-    `Borders follow modern provinces and districts, so they are approximate.`;
+  const precise = $('map').dataset.precise;
+  $('mapnote').textContent = (t.gone ? `Not on the ${t.when} map. ` : '') + (precise
+    ? 'Borders as drawn in historical-basemaps, clipped to today\'s coastline. Where they cut a district, the figures count the part inside.'
+    : (o.partial.size ? 'Where a border cuts through a province, its districts are drawn. ' : '') + 'Borders follow modern provinces and districts, so they are approximate.');
 }
 const unionBounds = (a, b) => (!a ? b || null : !b ? a : [[Math.min(a[0][0], b[0][0]), Math.min(a[0][1], b[0][1])], [Math.max(a[1][0], b[1][0]), Math.max(a[1][1], b[1][1])]]);
 // district shapes (data/admin/<ISO>-3.topo.json), loaded the first time a border cuts through that country
@@ -293,16 +312,33 @@ function drawTerritory(svg, t, color) {
   if (svg.select('.sea').empty()) {
     svg.append('path').attr('class', 'sea').attr('d', path({ type: 'Sphere' }));
     svg.append('path').attr('class', 'land').attr('d', landPath);
+    svg.append('path').attr('class', 'borders').attr('d', borderPath);   // today's borders, under the territory
     svg.append('g').attr('class', 'groups');
-    svg.append('path').attr('class', 'borders').attr('d', borderPath);
   }
   const g = svg.select('g.groups');
   g.selectAll('*').remove();
   let bounds = null;
   const seen = new Set();
   const grow = b => { bounds = unionBounds(bounds, b); };
-  t.groups.forEach((grp, k) => {
-    if (!grp.on) return;
+  const T = t.snap ? needTrue(t.snap) : null;
+  let anyTrue = false;
+  t.groups.forEach((grp0, k) => {
+    if (!grp0.on) return;
+    let grp = grp0;
+    // the real historical shape, where the source has one; the mosaic below covers the rest
+    if (T) {
+      const ids = new Set(grp0.names.map(nIdx).filter(i => i && T.geo.has(i)));
+      if (ids.size) {
+        const m = topojson.merge(T.t, [...ids].map(i => T.geo.get(i)));
+        g.append('path').attr('class', 'held' + (k ? ' extra' : '')).attr('fill', color(k)).attr('stroke', color(k)).attr('d', path(m))
+          .attr('data-tip', `${grp0.name}: real border, clipped to today's coastline`);
+        grow(path.bounds(m));
+        anyTrue = true;
+        const s = atlas.snapshots.find(x => x.key === t.snap), det = detailOf(s);
+        grp = { ...grp0, prov: grp0.prov.filter(i => !ids.has(s.owners[i])),
+          plus: grp0.plus.filter(d => !ids.has(det.get(d))), minus: grp0.minus };
+      }
+    }
     // provinces a border cuts through are drawn district by district once their layer has loaded
     const provSet = new Set(grp.prov), plusSet = new Set(grp.plus), minusSet = new Set(grp.minus);
     const exact = new Map();   // layer -> district geometries
@@ -324,7 +360,7 @@ function drawTerritory(svg, t, color) {
     }
     for (const [lay, geos] of exact) {
       const m = topojson.merge(layers[lay].t, geos);
-      g.append('path').attr('class', 'held' + (k ? ' extra' : '')).attr('fill', color(k)).attr('d', path(m))
+      g.append('path').attr('class', 'held' + (k ? ' extra' : '')).attr('fill', color(k)).attr('stroke', color(k)).attr('d', path(m))
         .attr('data-tip', `${grp.name}: ${geos.length} districts`);
       grow(path.bounds(m));
     }
@@ -332,17 +368,45 @@ function drawTerritory(svg, t, color) {
     const geoms = grp.prov.filter(i => !seen.has(i)).map(i => { seen.add(i); return provObj.geometries[i]; });
     if (geoms.length) {
       const m = topojson.merge(topo, geoms);
-      g.append('path').attr('class', 'held' + (k ? ' extra' : '')).attr('fill', color(k)).attr('d', path(m))
+      g.append('path').attr('class', 'held' + (k ? ' extra' : '')).attr('fill', color(k)).attr('stroke', color(k)).attr('d', path(m))
         .attr('data-tip', `${grp.name}: ${geoms.length} provinces`);
       grow(path.bounds(m));
     }
     const parts = [...new Set(grp.plus.map(d => units.districts[d][2]))].filter(i => !seen.has(i));
-    if (parts.length) g.append('path').attr('class', 'held partial').attr('fill', color(k))
+    if (parts.length) g.append('path').attr('class', 'held partial').attr('fill', color(k)).attr('stroke', color(k))
       .attr('d', path(topojson.merge(topo, parts.map(i => provObj.geometries[i]))))
       .attr('data-tip', `${grp.name}: part of ${parts.length} provinces`);
   });
+  svg.node().dataset.precise = anyTrue ? '1' : '';
   return bounds;
 }
+// ---- real historical shapes and the corrections they bring (data/true/<map>.json, from tools/build_true.py)
+const trueData = {};
+const hasTrue = key => { const s = atlas.snapshots.find(x => x.key === key); return !!s && (s.source || '').startsWith('historical-basemaps'); };
+function needTrue(key) {
+  if (!hasTrue(key)) return null;
+  const d = trueData[key];
+  if (d) return d.t ? d : null;
+  trueData[key] = { loading: true };
+  fetch(`data/true/${key}.json`).then(r => { if (!r.ok) throw new Error(key); return r.json(); }).then(j => {
+    const geo = new Map(j.t.objects.s.geometries.map(g => [g.properties.i, g]));
+    trueData[key] = { t: j.t, geo, adj: j.adj };
+    rerenderAll();
+  }).catch(() => { trueData[key] = { failed: true }; });
+  return null;
+}
+function rerenderAll() { if (cmp) renderCompare(); else if (cur) { const y = scrollY; render(); scrollTo(0, y); } }
+const detailCache = new Map();
+function detailOf(s) {
+  if (!detailCache.has(s.key)) {
+    const m = new Map();
+    for (const [lay, arr] of Object.entries(s.detail || {})) for (let k = 0; k < arr.length; k += 2) m.set(dId(lay, arr[k]), arr[k + 1]);
+    detailCache.set(s.key, m);
+  }
+  return detailCache.get(s.key);
+}
+let nameIdxMap = null;
+const nIdx = name => { if (!nameIdxMap) nameIdxMap = new Map(N.map((n, i) => [n.name, i + 1])); return nameIdxMap.get(name) || 0; };
 // frames the territory, keeping the map's shape; minW widens the frame (one scale for two maps). Returns the frame width.
 function setFrame(svg, bounds, minW = 0) {
   let [[x0, y0], [x1, y1]] = bounds || [[0, 0], [W, H]];

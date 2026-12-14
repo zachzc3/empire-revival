@@ -73,7 +73,7 @@ main h3 { font-size: 1rem; margin-bottom: 12px; }
 #map .sea { fill: var(--sea); }
 #map .land { fill: var(--land); }
 #map .borders { fill: none; stroke: var(--land-line); stroke-width: .6; vector-effect: non-scaling-stroke; }
-#map .held { stroke: var(--surface-1); stroke-width: .8; vector-effect: non-scaling-stroke; }
+#map .held { stroke-width: .6; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
 #map .partial { opacity: .45; }
 .note { color: var(--text-secondary); font-size: .82rem; margin: 6px 4px 0; }
 
@@ -132,7 +132,7 @@ main[hidden] { display: none; }
 .cmap { display: block; width: 100%; height: auto; background: var(--sea); border-radius: 8px; margin: 6px 0 10px; }
 .cmap .sea { fill: var(--sea); } .cmap .land { fill: var(--land); }
 .cmap .borders { fill: none; stroke: var(--land-line); stroke-width: .6; vector-effect: non-scaling-stroke; }
-.cmap .held { stroke: var(--surface-1); stroke-width: .8; vector-effect: non-scaling-stroke; }
+.cmap .held { stroke-width: .6; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
 .cmap .extra { opacity: .55; } .cmap .partial { opacity: .4; }
 .cfoot { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
 .cselect { font: inherit; font-size: .85rem; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); color: inherit; max-width: 100%; min-width: 0; flex: 1; }
