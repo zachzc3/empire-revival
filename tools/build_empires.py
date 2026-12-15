@@ -17,6 +17,7 @@ Usage:
      tools/cache/owid/ (CC BY 4.0; sources: World Bank, SIPRI, Pew Research Center 2025, Maddison
      Project Database 2023, HYDE/Gapminder/UN population, FAS nuclear estimates, Energy Institute).
 """
+from collections import defaultdict
 import csv, glob, json, math, os, re, shutil, sys, urllib.request
 from shapely.geometry import Point, Polygon
 from shapely.ops import unary_union
@@ -245,11 +246,12 @@ used = set()
 for s in atlas['snapshots']:
     for lay, arr in (s.get('detail') or {}).items():
         used.update(f'{lay}-{arr[k]:04d}' for k in range(0, len(arr), 2))
-districts, dname = {}, {}
+districts, dname, dgeom = {}, {}, {}
 for path in sorted(glob.glob(os.path.join(DATA, 'admin', '*-3.topo.json'))):
     for p, g in decode(load(path), 'u'):
         districts[p['id']] = [p.get('pop', 0), round(km2(g)), pidx[p['p']]]
         dname[p['id']] = p['n']
+        dgeom[p['id']] = g
 units = {
     'km2': [round(km2(g)) for _, g in provs],
     'districts': {d: districts[d] for d in sorted(used) if d in districts},
@@ -360,6 +362,41 @@ def nap_client_d(a3, pn, d):
     if a3 == 'DEU' and pn in NAP_DEU_IN and pn != 'Schleswig-Holstein':   # the rest: Berg, Westphalia, the Rhine Confederation
         return not NAP_DEU_IN[pn](d)
     return None
+
+
+def claim(coords, a3s, base=lambda a3, n, r: False):
+    """A border drawn as a lon/lat outline: the provinces it covers (base() adds whole ones), and where it cuts a
+    province with districts, the districts with most of their area inside."""
+    from shapely.geometry import Polygon as _P
+    zone = _P(coords).buffer(0)
+    g = modern(base)
+    inprov = set(g['prov'])
+    by_prov = defaultdict(list)
+    for d, (_, _, i) in districts.items():
+        by_prov[i].append(d)
+    for i, (pp, pg) in enumerate(provs):
+        if pp['a3'] not in a3s or i in inprov or not pg.intersects(zone):
+            continue
+        ds = by_prov.get(i)
+        if not ds:
+            if pg.intersection(zone).area > 0.5 * pg.area:
+                g['prov'].append(i)
+            continue
+        inside = [d for d in ds if dgeom[d].intersection(zone).area > 0.5 * dgeom[d].area]
+        if len(inside) == len(ds):
+            g['prov'].append(i)
+        else:
+            g['plus'] += inside
+    return g
+
+
+# The Republic of Texas as it claimed itself (1836-45): today's Texas, and from El Paso up the Rio Grande to its
+# source, north to the 42nd parallel, back down to the source of the Arkansas, along the Arkansas to the 100th
+# meridian and south to the Red River (the Adams-Onis line). The rivers are traced through their main towns.
+TEXAS_CLAIM = [(-106.53, 31.78), (-106.75, 34.0), (-106.65, 35.1), (-106.15, 35.9), (-105.85, 36.4), (-105.75, 37.0),
+               (-105.95, 37.5), (-106.6, 37.7), (-107.3, 37.8), (-107.3, 42.0), (-106.3, 42.0), (-106.3, 39.25),
+               (-106.0, 38.53), (-105.24, 38.44), (-104.6, 38.27), (-103.54, 38.0), (-102.62, 38.09), (-101.5, 38.0),
+               (-100.87, 37.97), (-100.0, 37.75), (-100.0, 34.56), (-100.0, 32.0), (-104.0, 31.0), (-106.53, 31.78)]
 
 
 def isn(*xs):
@@ -478,8 +515,8 @@ PRESETS = [
      [('Central America', modern(lambda a3, n, r: a3 in ('GTM', 'SLV', 'HND', 'NIC', 'CRI')))]),
     ('grancolombia', 'Gran Colombia', '1825', 1825, None, 'Bolívar\'s republic: Colombia, Venezuela, Ecuador and Panama. Built from modern provinces.',
      [('Gran Colombia', modern(lambda a3, n, r: a3 in ('COL', 'VEN', 'ECU', 'PAN')))]),
-    ('texas', 'Republic of Texas', '1836', 1836, None, 'The Lone Star Republic: today\'s Texas. Its claims also reached into five more states. Built from modern provinces.',
-     [('Republic of Texas', modern(lambda a3, n, r: a3 == 'USA' and n == 'Texas'))]),
+    ('texas', 'Republic of Texas', '1836', 1836, None, 'The Lone Star Republic within the borders it claimed: today\'s Texas, and up the Rio Grande to its source and north to Wyoming. It held only the eastern part. Built from modern counties.',
+     [('Republic of Texas', claim(TEXAS_CLAIM, ('USA',), lambda a3, n, r: a3 == 'USA' and n == 'Texas'))]),
     ('sokoto', 'Sokoto Caliphate', '1861', 1861, '1861', 'The largest state in 19th-century West Africa, founded by Usman dan Fodio.',
      [('Sokoto Caliphate', from_atlas('1861', isn('Sokoto Caliphate')))]),
     ('prussia', 'Kingdom of Prussia', '1871', 1871, None, 'Prussia within the new German Empire, after taking Hanover, Hesse-Kassel and Schleswig-Holstein. Built from modern provinces.',

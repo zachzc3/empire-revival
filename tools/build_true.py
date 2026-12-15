@@ -46,6 +46,7 @@ for f in load(os.path.join(NE, 'ne_10m_admin_1_states_provinces.geojson'))['feat
         src[f['properties']['adm1_code']] = (fix(shape(f['geometry'])).simplify(0.005), f['properties']['adm0_a3'])
 prov = [src[i][0] for i in order]
 prov_a3 = [src[i][1] for i in order]
+prov_name = [g['properties']['n'] for g in load(os.path.join(DATA, 'provinces.topo.json'))['objects']['provinces']['geometries']]
 land = unary_union([g for g, a3 in zip(prov, prov_a3) if a3 != 'ATA']).buffer(0)
 print('land ready', flush=True)
 
@@ -104,6 +105,40 @@ DERIVED = {'1861': ['1871', '1815'], '1939': ['1938'], '1949': ['1945'], '1962':
 files = {}
 
 
+def trim(g, cut, w=0.06):
+    """Drop the narrow slivers a fix leaves along `cut`, where the source's border and today's differ slightly."""
+    rest = g.difference(g.buffer(-w).buffer(w * 1.1))
+    thin = [q for q in getattr(rest, 'geoms', [rest]) if not q.is_empty and q.distance(cut) < 1e-6]
+    return g.difference(unary_union(thin)) if thin else g
+
+
+def named_from(fname, *names_):
+    gs = [fix(shapely.force_2d(shape(f['geometry']))) for f in load(os.path.join(HIST, f'world_{fname}.geojson'))['features']
+          if f.get('geometry') and (f['properties'].get('NAME') or '').strip() in names_]
+    return unary_union(gs).buffer(0)
+
+
+def province(a3, name):
+    return unary_union([g for g, a, n in zip(prov, prov_a3, prov_name) if a == a3 and n == name])
+
+
+def held(key, a3, name):
+    """The provinces of country a3 that the atlas gives `name` on map `key`."""
+    sn = next(x for x in atlas['snapshots'] if x['key'] == key)
+    i_ = [n['name'] for n in atlas['nations']].index(name) + 1
+    return unary_union([g for g, a, o in zip(prov, prov_a3, sn['owners']) if a == a3 and o == i_])
+
+
+# known errors in the source maps: (state that should hold it, the land)
+SOURCE_FIXES = {
+    # world_1938 gives southern East Prussia to Poland; the border had not moved since 1922. Memel: Germany, March 1939
+    '1938': [('Germany', lambda: unary_union([named_from('1930', 'East Prussia'), province('LTU', 'Klaipedos')]).buffer(0)),
+             # by 1 September 1939 Slovakia was its own state and Ruthenia was Hungarian
+             ('Slovakia', lambda: unary_union([g for g, a in zip(prov, prov_a3) if a == 'SVK']).buffer(0)),
+             ('Hungary', lambda: held('1939', 'UKR', 'Hungary'))],
+}
+
+
 def source(fname):
     """A historical-basemaps map: its polygons, the land it covers, and how much of each unit each polygon covers."""
     if fname not in files:
@@ -114,6 +149,13 @@ def source(fname):
                 g = fix(shapely.force_2d(shape(f['geometry'])))
                 if not g.is_empty:
                     feats.append(g); names.append(n)
+        for target, add in SOURCE_FIXES.get(fname, []):
+            extra = add()
+            feats = [trim(g.difference(extra), extra) if g.intersects(extra) else g for g in feats]
+            if target not in names:   # a state the source does not draw yet
+                feats.append(extra); names.append(target); continue
+            j = names.index(target)
+            feats[j] = unary_union([feats[j], extra]).buffer(0)
         fcov = []
         for g in feats:
             c = {}
@@ -129,7 +171,10 @@ def source(fname):
     return files[fname]
 
 
+ONLY = set(os.environ.get('BUILD_ONLY', '').split(',')) - {''}   # e.g. BUILD_ONLY=1939 rebuilds just that map
 for s in atlas['snapshots']:
+    if ONLY and s['key'] not in ONLY:
+        continue
     src_ = s.get('source', '')
     if src_.startswith('historical-basemaps'):
         fnames = [src_.split('world_')[1]]
