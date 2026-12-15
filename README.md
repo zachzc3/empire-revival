@@ -9,6 +9,7 @@ Companion to the [Alt History Atlas](https://zachzc3.github.io/alt-history-atlas
 ## What you can do
 
 - **Through time**: a slider and play button under the map step through every atlas map from AD 1 to today, so you can watch a state grow, shrink and vanish (Poland from 1795 to 1918). States that renamed are followed as one line: Kievan Rus' → Muscovy → Russian Empire → USSR → Russia, Ottoman Empire → Turkey, Prussia → German Empire → Germany. The chart shows land, people then or people today at each map.
+- **Napoleon and the USSR**: Napoleon's 1812 empire is built from its departments, district by district (the left bank of the Rhine, the Hanseatic coast to Lübeck, Rome, the Illyrian Provinces, Catalonia). Maps from 1980 on, the USSR's included, are made of whole present-day countries and provinces, so their outlines are already the real ones.
 - **Real borders**: on every map taken from historical-basemaps (and on 1861, 1939, 1949 and 1962, which the atlas derives from the maps beside them), the territory is drawn with its real historical outline, clipped to today's coastline, rather than as a mosaic of modern units. Where that border cuts a district (or a province with no districts), the figures count the share of it inside, by area. A state gets its real shape only where the source shape closely matches the land the atlas gives it; otherwise it stays a mosaic of modern units.
 - **District borders**: where a border cuts through a province, the map draws the districts (counties, powiats, raions) on each side. About 150 countries have district shapes, Poland and the UK included (UK wards: Office for National Statistics, Open Government Licence v3.0); the rest are drawn by province.
 - **Compare mode**: press ⇄ Compare on any page to put two empires side by side: both maps at the same scale, every figure head to head with who leads and by how much, how much land they share, religion and the modern countries each covers. Links work too, e.g. `#compare/prussia/grancolombia`.
@@ -52,8 +53,10 @@ It copies the atlas's provinces, history maps and flags into `data/`, downloads 
 Precise borders come from another step, run after the build:
 
 ```
-python tools/build_true.py <natural-earth folder> <historical-basemaps folder>
+python tools/build_true.py <natural-earth folder> <historical-basemaps folder> [alt-history-atlas folder]
 ```
+
+Given the atlas folder, it also copies the files to the atlas's `data/history/true`.
 
 It writes `data/true/<map>.json`: each state's real shape clipped to the coastline, and the share of every unit its border cuts.
 

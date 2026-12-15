@@ -7,7 +7,7 @@ map taken straight from them (and the maps the atlas derives from them by rules)
   adj: per state, the units its real border cuts: [[unit, share inside minus share the atlas gives it], ...]
        where unit is a province index or a district id. The page adds these corrections to its sums.
 
-Usage: python tools/build_true.py <natural-earth folder> <historical-basemaps folder>
+Usage: python tools/build_true.py <natural-earth folder> <historical-basemaps folder> [alt-history-atlas folder]
 Needs data/atlas.json, data/provinces.topo.json and data/admin/ (run build_empires.py first).
 """
 import glob, json, os, sys
@@ -228,5 +228,13 @@ for s in atlas['snapshots']:
         json.dump(out, fh, separators=(',', ':'))
     weak = sum(1 for v in best.values() if v[0] < 0.7)
     print(s['key'], len(geo), 'states precise,', weak, 'left as mosaic,', sum(len(v) for v in adj.values()), 'cut units,', os.path.getsize(path) // 1024, 'KB', flush=True)
+MIRROR = sys.argv[3] if len(sys.argv) > 3 else None   # an Alt History Atlas checkout to copy the files into
 with open(os.path.join(OUT, 'index.json'), 'w') as fh:
     json.dump(sorted(f[:-5] for f in os.listdir(OUT) if f.endswith('.json') and f != 'index.json'), fh)
+if MIRROR:
+    import shutil
+    dst = os.path.join(MIRROR, 'data', 'history', 'true')
+    os.makedirs(dst, exist_ok=True)
+    for f in os.listdir(OUT):
+        shutil.copy(os.path.join(OUT, f), dst)
+    print('copied to', dst)

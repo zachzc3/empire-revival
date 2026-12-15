@@ -273,6 +273,7 @@ function drawMap(t, o) {
   const precise = $('map').dataset.precise;
   $('mapnote').textContent = (t.gone ? `Not on the ${t.when} map. ` : '') + (precise
     ? 'Borders as drawn in historical-basemaps, clipped to today\'s coastline. Where they cut a district, the figures count the part inside.'
+    : MODERN_MAPS.has(t.snap) ? 'This map is built from today\'s countries and provinces, whose borders match the ones of the time, so the outline is the real one.'
     : (o.partial.size ? 'Where a border cuts through a province, its districts are drawn. ' : '') + 'Borders follow modern provinces and districts, so they are approximate.');
 }
 // a polygon whose rings run the wrong way covers the rest of the globe instead; turn such rings round
@@ -390,6 +391,8 @@ function drawTerritory(svg, t, color) {
 }
 // ---- real historical shapes and the corrections they bring (data/true/<map>.json, from tools/build_true.py)
 const trueData = {};
+// maps made of whole present-day countries and provinces: their borders are the real ones already
+const MODERN_MAPS = new Set(['1980', 'cw1980', '1989', '2000', 'now']);
 let trueKeys = new Set();   // maps that have precise borders (data/true/index.json)
 const hasTrue = key => trueKeys.has(key);
 function needTrue(key) {

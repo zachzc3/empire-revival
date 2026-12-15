@@ -245,10 +245,11 @@ used = set()
 for s in atlas['snapshots']:
     for lay, arr in (s.get('detail') or {}).items():
         used.update(f'{lay}-{arr[k]:04d}' for k in range(0, len(arr), 2))
-districts = {}
+districts, dname = {}, {}
 for path in sorted(glob.glob(os.path.join(DATA, 'admin', '*-3.topo.json'))):
     for p, g in decode(load(path), 'u'):
         districts[p['id']] = [p.get('pop', 0), round(km2(g)), pidx[p['p']]]
+        dname[p['id']] = p['n']
 units = {
     'km2': [round(km2(g)) for _, g in provs],
     'districts': {d: districts[d] for d in sorted(used) if d in districts},
@@ -289,6 +290,76 @@ def modern(test):
     """Group of modern provinces: test(a3, province name, region)."""
     prov = [i for i, p in enumerate(provs) if test(p[0]['a3'], p[0]['n'], ne_region.get(p[0]['id'], ''))]
     return {'prov': prov, 'plus': [], 'minus': [], 'names': []}
+
+
+def modern_d(test, dtest):
+    """Modern provinces passing test(a3, name, region), refined district by district: dtest(a3, province, district)
+    says whether a district is in (None: follow its province)."""
+    g = modern(test)
+    inprov = set(g['prov'])
+    for d, (_, _, i) in districts.items():
+        a3, pn = provs[i][0]['a3'], provs[i][0]['n']
+        v = dtest(a3, pn, dname[d])
+        if v is None:
+            continue
+        if v and i not in inprov:
+            g['plus'].append(d)
+        elif not v and i in inprov:
+            g['minus'].append(d)
+    return g
+
+
+# Napoleon's French Empire in 1812, department by department
+NAP_DEU_IN = {
+    # left bank of the Rhine (Rhin-et-Moselle, Roer, Sarre, Mont-Tonnerre)
+    'Rheinland-Pfalz': lambda d: d not in ('Altenkirchen (Westerwald)', 'Neuwied', 'Rhein-Lahn-Kreis', 'Westerwaldkreis'),
+    'Nordrhein-Westfalen': lambda d: d.split(',')[0] in ('Städteregion Aachen', 'Düren', 'Euskirchen', 'Heinsberg', 'Rhein-Erft-Kreis', 'Köln',
+                                                         'Rhein-Kreis Neuss', 'Mönchengladbach', 'Krefeld', 'Viersen', 'Kleve', 'Bonn', 'Wesel',
+                                                         # Lippe department (1811)
+                                                         'Münster', 'Steinfurt', 'Coesfeld', 'Borken'),
+    # Ems-Oriental, Ems-Supérieur, Bouches-du-Weser, Bouches-de-l'Elbe (1811)
+    'Niedersachsen': lambda d: d.split(',')[0].split(' (')[0] in ('Aurich', 'Leer', 'Emden', 'Wittmund', 'Friesland', 'Wilhelmshaven', 'Ammerland', 'Oldenburg',
+                                                                   'Wesermarsch', 'Delmenhorst', 'Cloppenburg', 'Vechta', 'Emsland', 'Grafschaft Bentheim',
+                                                                   'Osnabrück', 'Diepholz', 'Nienburg', 'Verden', 'Osterholz', 'Rotenburg', 'Cuxhaven',
+                                                                   'Stade', 'Bremerhaven', 'Harburg', 'Lüneburg'),
+    'Schleswig-Holstein': lambda d: d.split(',')[0] in ('Lübeck', 'Herzogtum Lauenburg'),
+}
+NAP_AUT_IN = ('Villach Land', 'Villach(Stadt)', 'Hermagor', 'Spittal an der Drau', 'Lienz')   # Illyrian Provinces
+
+
+def nap_core(a3, n, r):
+    if n in ('Guadeloupe', 'Guyane française', 'La Réunion', 'Martinique', 'Mayotte', 'Bonaire', 'Saba', 'St. Eustatius'):
+        return False   # held by Britain or Portugal in 1812, or not yet French
+    return (a3 in ('FRA', 'BEL', 'LUX', 'NLD', 'MCO', 'SVN') or (a3 == 'DEU' and n in ('Saarland', 'Bremen', 'Hamburg')) or
+            (a3 == 'ITA' and (r in ("Valle d'Aosta", 'Liguria', 'Toscana', 'Lazio', 'Umbria') or (r == 'Piemonte' and n not in ('Novara', 'Verbano-Cusio-Ossola'))
+                              or n in ('Parma', 'Piacenza', 'Trieste', 'Gorizia'))) or
+            (a3 == 'CHE' and n in ('Genève', 'Valais', 'Jura')) or
+            (a3 == 'HRV' and n in ('Istarska', 'Primorsko-Goranska', 'Licko-Senjska', 'Zadarska', 'Šibensko-Kninska', 'Splitsko-Dalmatinska',
+                                   'Dubrovacko-Neretvanska', 'Karlovacka', 'Sisacko-Moslavacka')) or
+            (a3 == 'ESP' and r == 'Cataluña'))
+
+
+def nap_core_d(a3, pn, d):
+    if a3 == 'DEU' and pn in NAP_DEU_IN:
+        return NAP_DEU_IN[pn](d)
+    if a3 == 'AUT' and pn in ('Kärnten', 'Tirol'):
+        return d in NAP_AUT_IN
+    return None
+
+
+def nap_client(a3, n, r):
+    return ((a3 == 'ITA' and (r in ('Lombardia', 'Veneto', 'Emilia-Romagna', 'Marche', 'Trentino-Alto Adige', 'Friuli-Venezia Giulia',
+                                    'Abruzzo', 'Molise', 'Campania', 'Apulia', 'Basilicata', 'Calabria') or n in ('Novara', 'Verbano-Cusio-Ossola'))
+             and n not in ('Parma', 'Piacenza', 'Trieste', 'Gorizia')) or
+            (a3 == 'DEU' and n not in ('Saarland', 'Bremen', 'Hamburg', 'Brandenburg', 'Berlin', 'Schleswig-Holstein')) or
+            (a3 == 'POL' and n in ('Masovian', 'Łódź', 'Greater Poland', 'Kuyavian-Pomeranian', 'Lublin', 'Świętokrzyskie', 'Lesser Poland', 'Podlachian')) or
+            (a3 == 'CHE' and n not in ('Genève', 'Valais', 'Jura')) or (a3 == 'ESP' and r != 'Cataluña' and r not in ('Canary Is.', 'Ceuta', 'Melilla')))
+
+
+def nap_client_d(a3, pn, d):
+    if a3 == 'DEU' and pn in NAP_DEU_IN and pn != 'Schleswig-Holstein':   # the rest: Berg, Westphalia, the Rhine Confederation
+        return not NAP_DEU_IN[pn](d)
+    return None
 
 
 def isn(*xs):
@@ -336,19 +407,8 @@ PRESETS = [
       ('Thirteen Colonies', from_atlas('1783', isn('United States')))]),
     ('qing', 'Qing Empire', '1800', 1800, '1800', 'China under the Qianlong and Jiaqing emperors.',
      [('Qing Empire', from_atlas('1800', isn('Qing Empire')))]),
-    ('napoleon', 'Napoleonic Empire', '1812', 1812, None, 'The French Empire at its peak, before the invasion of Russia. Built from modern provinces.',
-     [('French Empire', modern(lambda a3, n, r: a3 in ('FRA', 'BEL', 'LUX', 'NLD') or
-                                    (a3 == 'DEU' and n in ('Rheinland-Pfalz', 'Saarland', 'Nordrhein-Westfalen', 'Niedersachsen', 'Bremen', 'Hamburg')) or
-                                    (a3 == 'ITA' and r in ("Valle d'Aosta", 'Piemonte', 'Liguria', 'Toscana', 'Lazio', 'Umbria')) or
-                                    (a3 == 'CHE' and n in ('Genève', 'Valais')) or a3 == 'SVN' or
-                                    (a3 == 'HRV' and n in ('Istarska', 'Primorsko-Goranska', 'Licko-Senjska', 'Zadarska', 'Šibensko-Kninska', 'Splitsko-Dalmatinska', 'Dubrovacko-Neretvanska', 'Karlovacka')) or
-                                    (a3 == 'ESP' and r == 'Cataluña'))),
-      ('Client states', modern(lambda a3, n, r: (a3 == 'ITA' and r in ('Lombardia', 'Veneto', 'Emilia-Romagna', 'Marche', 'Trentino-Alto Adige', 'Friuli-Venezia Giulia',
-                                                                       'Abruzzo', 'Molise', 'Campania', 'Apulia', 'Basilicata', 'Calabria')) or
-                                          (a3 == 'DEU' and n not in ('Rheinland-Pfalz', 'Saarland', 'Nordrhein-Westfalen', 'Niedersachsen', 'Bremen', 'Hamburg',
-                                                                     'Brandenburg', 'Berlin', 'Schleswig-Holstein')) or
-                                          (a3 == 'POL' and n in ('Masovian', 'Łódź', 'Greater Poland', 'Kuyavian-Pomeranian', 'Lublin', 'Świętokrzyskie', 'Lesser Poland', 'Podlachian')) or
-                                          (a3 == 'CHE' and n not in ('Genève', 'Valais')) or (a3 == 'ESP' and r != 'Cataluña' and r not in ('Canary Is.', 'Ceuta', 'Melilla'))))]),
+    ('napoleon', 'Napoleonic Empire', '1812', 1812, None, 'The French Empire at its peak, before the invasion of Russia, department by department: from Hamburg and Lübeck to Rome and Dalmatia.',
+     [('French Empire', modern_d(nap_core, nap_core_d)), ('Client states', modern_d(nap_client, nap_client_d))]),
     ('mexico1822', 'Mexican Empire', '1822', 1822, None, 'Agustín I\'s empire: New Spain from Oregon to Costa Rica. Built from modern provinces.',
      [('Mexican Empire', modern(lambda a3, n, r: a3 in ('MEX', 'GTM', 'SLV', 'HND', 'NIC', 'CRI') or
                                     (a3 == 'USA' and n in ('California', 'Nevada', 'Utah', 'Arizona', 'New Mexico', 'Texas', 'Colorado'))))]),
@@ -456,6 +516,11 @@ write('stats.json', {
                'Pew Research Center 2025 (religion, 2020), Energy Institute (energy), UN (life expectancy), FAS (nuclear warheads), '
                'Maddison Project Database 2023 (historical GDP per person), HYDE / Gapminder / UN (historical population).',
 })
+# districts the featured empires draw on, besides those the atlas uses
+for p in PRESETS:
+    for g in p[6]:
+        for d in g[1]['plus'] + g[1]['minus']:
+            units['districts'].setdefault(d, districts[d])
 write('units.json', units)
 presets.sort(key=lambda p: p['year'])
 credits_path = os.path.join(OUT, 'emblems', 'credits.json')
