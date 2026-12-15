@@ -271,7 +271,9 @@ function drawMap(t, o) {
   const svg = d3.select('#map');
   setFrame(svg, unionBounds(drawTerritory(svg, t, k => SERIES[k % 3]), t.frame));
   const precise = $('map').dataset.precise;
-  $('mapnote').textContent = (t.gone ? `Not on the ${t.when} map. ` : '') + (precise
+  $('mapnote').textContent = (t.gone ? `Not on the ${t.when} map. ` : '') + (precise && t.snap === '1836'
+    ? 'Borders composed for 1836 from the historical-basemaps of 1815 and 1871 and known changes, so they are approximate. Where they cut a district, the figures count the part inside.'
+    : precise
     ? 'Borders as drawn in historical-basemaps, clipped to today\'s coastline. Where they cut a district, the figures count the part inside.'
     : MODERN_MAPS.has(t.snap) ? 'This map is built from today\'s countries and provinces, whose borders match the ones of the time, so the outline is the real one.'
     : (o.partial.size ? 'Where a border cuts through a province, its districts are drawn. ' : '') + 'Borders follow modern provinces and districts, so they are approximate.');
@@ -537,9 +539,9 @@ const LINEAGES = [
   ['Dutch Republic', 'Netherlands'],
   ['Safavid Empire', 'Persia', 'Iran'],
   ['Hungary', 'Imperial Hungary'],
-  ['Portuguese Brazil', 'Viceroyalty of Brazil', 'Kingdom of Brazil', 'Brazil'],
+  ['Portuguese Brazil', 'Viceroyalty of Brazil', 'Empire of Brazil', 'Kingdom of Brazil', 'Brazil'],
   ['Viceroyalty of New Spain', 'Mexico'],
-  ['Viceroyalty of New Granada', 'Colombia'],
+  ['Viceroyalty of New Granada', 'Republic of New Granada', 'Colombia'],
   ['Japan', 'Imperial Japan (Fujiwara)', 'Shogun Japan (Kamakura)', 'Japan (Warring States)', 'Imperial Japan', 'Empire of Japan'],
   ['Mongols', 'Great Khanate', 'Mongolia'],
   ['Golden Horde', 'Khanate of the Golden Horde'],

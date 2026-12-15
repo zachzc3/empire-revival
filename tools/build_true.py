@@ -101,7 +101,7 @@ uarea = [u[2].area for u in units]
 print(len(units), 'units', flush=True)
 
 # maps the atlas derives by rules from neighbouring source maps; their states are matched against these
-DERIVED = {'1861': ['1871', '1815'], '1939': ['1938'], '1949': ['1945'], '1962': ['1960']}
+DERIVED = {'1836': ['1836'], '1861': ['1871', '1815'], '1939': ['1938'], '1949': ['1945'], '1962': ['1960']}
 files = {}
 
 
