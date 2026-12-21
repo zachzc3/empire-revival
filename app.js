@@ -204,6 +204,21 @@ function rankSub(key, v, extra) {
   const head = r === 1 ? '<b>Bigger than any country today</b>' : `<b>${ord(r)}</b> of ${total} countries`;
   return head + (near && r > 1 ? ` · about ${esc(near)}` : '') + (extra ? ` · ${extra}` : '');
 }
+let countriesExpanded = false;
+let cmpCountriesExpanded = { a: false, b: false };
+let lastCountries = [];
+function countryBar(c, maxP) {
+  return bar(c.name, c.people / maxP, fmtNum(c.people).replace(' million', 'M').replace(' billion', 'B'),
+    `${fmtNum(c.people)} people · ${Math.min(100, Math.round(100 * c.share))}% of ${c.name}`);
+}
+function renderCountriesList(list, expanded, limit, btnAttr) {
+  const shown = expanded ? list : list.slice(0, limit);
+  const maxP = list[0] ? list[0].people : 1;
+  const more = list.length > limit
+    ? `<button type="button" class="more-btn" ${btnAttr}>${expanded ? 'Show fewer' : `Show all ${list.length} countries`}</button>`
+    : '';
+  return shown.map(c => countryBar(c, maxP)).join('') + more;
+}
 function render() {
   const t = cur;
   document.title = `${t.title} (${t.when}) · Empire Revival`;
@@ -249,10 +264,8 @@ function render() {
   const relTotal = rel.reduce((s, [, v]) => s + v, 0) || 1;
   $('religion').innerHTML = rel.map(([k, v]) => bar(RELIGION[k] || k, v / relTotal, `${(100 * v / relTotal).toFixed(1)}%`, `${fmtNum(v)} people`)).join('');
 
-  const top = o.countries.slice(0, 12), maxP = top[0] ? top[0].people : 1;
-  $('countries').innerHTML = top.map(c => bar(c.name, c.people / maxP, fmtNum(c.people).replace(' million', 'M').replace(' billion', 'B'),
-    `${fmtNum(c.people)} people · ${Math.min(100, Math.round(100 * c.share))}% of ${c.name}`)).join('') +
-    (o.countries.length > 12 ? `<p class="note">and ${o.countries.length - 12} more</p>` : '');
+  lastCountries = o.countries;
+  $('countries').innerHTML = renderCountriesList(o.countries, countriesExpanded, 12, 'data-act="more-countries"');
 
   $('cities').innerHTML = o.cities.length ? o.cities.map(c => `<li>${esc(c[0])}<span class="num">${fmtNum(c[1])}</span></li>`).join('')
     : '<li class="note">No city of over 250,000 people.</li>';
@@ -440,6 +453,14 @@ function setFrame(svg, bounds, minW = 0) {
 // ---------------------------------------------------------------- side panel
 const ERAS = [[500, 'Ancient'], [1500, 'Medieval'], [1800, 'Early modern'], [1900, '19th century'], [1e9, '20th century']];
 const eraOf = y => ERAS.find(([end]) => y < end)[1];
+function setFeatOpen(open) {
+  const side = document.querySelector('.side');
+  if (side) side.classList.toggle('open', open);
+  const btn = $('featToggle');
+  if (btn) btn.setAttribute('aria-expanded', String(open));
+  const hint = $('featToggleHint');
+  if (hint) hint.textContent = open ? 'Hide' : `Show (${presets.length})`;
+}
 function renderFeatured() {
   let last = '';
   $('featured').innerHTML = presets.map(p => {
@@ -448,7 +469,14 @@ function renderFeatured() {
     last = era;
     return head + `<button data-id="${p.id}">${t.flag ? `<img class="mini" src="${esc(t.flag)}" alt="">` : '<span class="mini blank"></span>'}<span>${esc(p.title)}</span><span class="yr">${esc(p.when)}</span></button>`;
   }).join('');
-  $('featured').onclick = e => { const b = e.target.closest('button'); if (b) { if (cmp) pick(b.dataset.id); else location.hash = b.dataset.id; } };
+  if ($('featToggleHint')) $('featToggleHint').textContent = `Show (${presets.length})`;
+  $('featToggle').onclick = () => setFeatOpen(!document.querySelector('.side').classList.contains('open'));
+  $('featured').onclick = e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (window.matchMedia('(max-width: 860px)').matches) setFeatOpen(false);
+    if (cmp) pick(b.dataset.id); else location.hash = b.dataset.id;
+  };
 }
 let index = [];
 function buildSearch() {
@@ -482,6 +510,11 @@ function buildSearch() {
     $('results').hidden = true; $('search').value = '';
   };
 }
+$('countries').addEventListener('click', e => {
+  if (!e.target.closest('[data-act="more-countries"]')) return;
+  countriesExpanded = !countriesExpanded;
+  $('countries').innerHTML = renderCountriesList(lastCountries, countriesExpanded, 12, 'data-act="more-countries"');
+});
 $('groups').onchange = e => {
   const k = e.target.dataset.k;
   if (k === undefined) return;
@@ -515,7 +548,9 @@ function route(stay) {
   }
   cmp = null;
   const m = /^atlas\/([^/]+)\/(\d+)$/.exec(h);
-  cur = (m && fromToken(`atlas.${m[1]}.${m[2]}`)) || fromToken(h) || fromToken(presets[0].id);
+  const next = (m && fromToken(`atlas.${m[1]}.${m[2]}`)) || fromToken(h) || fromToken(presets[0].id);
+  if (!cur || next.tok !== cur.tok) countriesExpanded = false;
+  cur = next;
   render();
   if (h && !stay) window.scrollTo(0, 0);
 }
@@ -678,6 +713,7 @@ function pick(tok) {
   const t = fromToken(tok);
   if (!t) return;
   cmp[cmp.slot] = t;
+  cmpCountriesExpanded[cmp.slot] = false;
   if (!cmp.a) cmp.slot = 'a'; else if (!cmp.b) cmp.slot = 'b';
   location.hash = cmpHash();
 }
@@ -754,11 +790,7 @@ function renderCompare() {
         <span class="lab">${esc(RELIGION[k])}</span>
         <span class="track b"><i style="width:${(100 * sb(k)).toFixed(1)}%"></i></span><span class="num">${pct(sb(k))}</span></div>`).join('')}</div>
       <p class="note">Share of each territory's own people (Pew Research Center, 2020).</p></section>`;
-    const list = (o, side) => {
-      const top = o.countries.slice(0, 8), maxP = top[0] ? top[0].people : 1;
-      return `<div class="bars side-${side}">${top.map(c => bar(c.name, c.people / maxP, fmtNum(c.people).replace(' million', 'M').replace(' billion', 'B'),
-        `${fmtNum(c.people)} people · ${Math.min(100, Math.round(100 * c.share))}% of ${c.name}`)).join('')}${o.countries.length > 8 ? `<p class="note">and ${o.countries.length - 8} more</p>` : ''}</div>`;
-    };
+    const list = (o, side) => `<div class="bars side-${side}">${renderCountriesList(o.countries, cmpCountriesExpanded[side], 8, `data-act="more-cmp" data-side="${side}"`)}</div>`;
     html += `<section><h3>Modern countries they cover</h3><div class="two">${list(oa, 'a')}${list(ob, 'b')}</div></section>`;
   }
   $('cmp').innerHTML = html;
@@ -794,9 +826,23 @@ $('cmp').addEventListener('click', e => {
   const act = e.target.closest('[data-act]');
   if (!act) return;
   const what = act.dataset.act;
-  if (what === 'swap') { [cmp.a, cmp.b] = [cmp.b, cmp.a]; location.hash = cmpHash(); }
+  if (what === 'swap') { [cmp.a, cmp.b] = [cmp.b, cmp.a]; cmpCountriesExpanded = { a: cmpCountriesExpanded.b, b: cmpCountriesExpanded.a }; location.hash = cmpHash(); }
   else if (what === 'close') { const t = cmp.a || cmp.b; location.hash = t ? (t.tok.startsWith('atlas.') ? t.tok.replace(/\./g, '/') : t.tok) : ''; }
   else if (what === 'slot') { cmp.slot = act.closest('.ccard').dataset.side; renderCompare(); }
+  else if (what === 'more-cmp') { const s = act.dataset.side; cmpCountriesExpanded[s] = !cmpCountriesExpanded[s]; renderCompare(); }
+});
+
+// ---------------------------------------------------------------- keyboard shortcut
+document.addEventListener('keydown', e => {
+  if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    const tag = document.activeElement && document.activeElement.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    e.preventDefault();
+    $('search').focus();
+  } else if (e.key === 'Escape' && !$('results').hidden) {
+    $('results').hidden = true;
+    $('search').blur();
+  }
 });
 
 // ---------------------------------------------------------------- hover
