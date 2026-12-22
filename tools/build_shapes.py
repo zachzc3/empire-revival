@@ -202,9 +202,11 @@ def on_map(key, *names):
     if key not in _true:
         t = load(DATA, 'true', f'{key}.json')['t']
         _true[key] = {nations[p['i'] - 1]: g for p, g in decode(t, 's')}
-    missing = set(names) - set(_true[key])
-    assert not missing, (key, missing)
-    return unary_union([_true[key][n] for n in names])
+    out = []
+    for n in names:   # a state made of whole provinces has no shape of its own there
+        out.append(_true[key][n] if n in _true[key] else unary_union([provs[i][1] for i, o in enumerate(snaps[key]['owners']) if o and nations[o - 1] == n]))
+        assert not out[-1].is_empty, (key, n)
+    return unary_union(out)
 
 
 _dist = {}
@@ -377,10 +379,16 @@ def do_preset(pid):
 
 def do_map(key):
     shapes, rows = {}, {}
-    for name, year, who in map_defs(ENV)[key]:
+    for name, year, who, *clip in map_defs(ENV)[key]:
         i = nations.index(name) + 1
-        g, never = C(year, *who), None
-        if name == 'Austrian Empire' and year > 1737:   # Tuscany had a Habsburg duke but was never part of it
+        g, never = who() if callable(who) else C(year, *who), None
+        if clip:
+            keep = shapely.box(*clip[0]) if isinstance(clip[0][0], (int, float)) else Polygon(clip[0]) if isinstance(clip[0][0], tuple) else country(*clip[0]).buffer(0.03, quad_segs=1)
+            g = polys(g.intersection(keep))
+            if g.is_empty:
+                print(key, name, 'nothing inside the cut', flush=True); continue
+            never = shapely.box(*g.buffer(0.5, quad_segs=1).bounds).difference(keep)
+        if name == 'Austrian Empire' and year and year > 1737:   # Tuscany had a Habsburg duke but was never part of it
             never = shapely.box(9.5, 42, 12.9, 44.45)
             g = g.difference(never)
         shapes[i] = finish(g, year, never)

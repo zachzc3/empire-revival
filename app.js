@@ -307,14 +307,16 @@ function drawMap(t, o) {
   const svg = d3.select('#map');
   setFrame(svg, unionBounds(drawTerritory(svg, t, k => SERIES[k % 3]), t.frame));
   const precise = $('map').dataset.precise;
-  $('mapnote').textContent = (t.gone ? `Not on the ${t.when} map. ` : '') + (precise === 'own' && t.id !== 'texas'
+  $('mapnote').textContent = (t.gone ? `Not on the ${t.when} map. ` : '') + (precise === 'own' && t.tok === SONGHAI_1600
+    ? 'After Morocco took the empire in 1591 only Dendi, in the south, held out. Its borders are a rough estimate, drawn from modern provinces.'
+    : precise === 'own' && t.id !== 'texas'
     ? (FROM_MODERN.has(t.id) ? 'Borders follow modern provinces and districts, chosen to match the borders of the time.'
       : 'Borders from Cliopatria (Seshat Global History Databank), fitted to today\'s coastline. Before modern surveys every border is a best estimate.')
       + ' Where they cut a province, the figures count the part inside.'
     : precise && t.snap === '1836'
     ? 'Borders composed for 1836 from the historical-basemaps of 1815 and 1871 and known changes, so they are approximate. Where they cut a district, the figures count the part inside.'
     : precise
-    ? 'Borders as drawn in historical-basemaps, clipped to today\'s coastline. Where they cut a district, the figures count the part inside.'
+    ? 'Borders as drawn in historical-basemaps, clipped to today\'s coastline. ' + (+t.snap < 1880 || t.snap === 'ad1' ? 'That source is coarse for this period, so treat them as rough. ' : '') + 'Where they cut a district, the figures count the part inside.'
     : MODERN_MAPS.has(t.snap) ? 'This map is built from today\'s countries and provinces, whose borders match the ones of the time, so the outline is the real one.'
     : (o.partial.size ? 'Where a border cuts through a province, its districts are drawn. ' : '') + 'Borders follow modern provinces and districts, so they are approximate.');
 }
@@ -474,6 +476,7 @@ function needShape(file) {   // { t, geo }, null while loading, false if it cann
   }).catch(() => { shapeData[file] = { failed: true }; }).then(redrawMaps);
   return null;
 }
+const SONGHAI_1600 = 'atlas.1600.383';   // the one state on the maps whose better shape is not Cliopatria's
 const FROM_MODERN = new Set(['napoleon', 'mexico1822', 'hre', 'prussia']);   // built mostly from modern provinces and districts
 const detailCache = new Map();
 function detailOf(s) {

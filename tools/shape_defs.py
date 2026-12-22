@@ -168,17 +168,101 @@ SAME = {
     'Songhai': ['Songhai Empire'], 'Sokoto Caliphate': ['Sokoto Caliphate'], 'Kingdom of Brazil': ['Empire of Brazil'], 'Ottoman Empire': ['Ottoman Empire'],
     'Gupta Empire': ['Gupta Empire'], 'Teotihuacan': ['Teotihuacan'],
 }
-SKIP = {('1600', 'Songhai'), ('1815', 'Ottoman Empire'), ('1836', 'Ottoman Empire'), ('1861', 'Ottoman Empire'), ('1871', 'Ottoman Empire'), ('1878', 'Ottoman Empire'), ('1880', 'Ottoman Empire')}
+SKIP = {('1815', 'Ottoman Empire'), ('1836', 'Ottoman Empire'), ('1861', 'Ottoman Empire'), ('1871', 'Ottoman Empire'), ('1878', 'Ottoman Empire'), ('1880', 'Ottoman Empire')}
+
+# More pairs, checked by hand, for the maps up to 1900: atlas state -> Cliopatria states (those that exist that year), and
+# where to cut them when Cliopatria files a colony or a home country under one empire: country codes, or a (w, s, e, n) box.
+EUROPE = (-12, 35, 32, 72)
+SOUTH_AMERICA = (-82, -56, -34, 13)
+NEW_SPAIN = ('MEX', 'USA', 'GTM', 'HND', 'SLV', 'NIC', 'CRI', 'BLZ')
+PERU = ('PER', 'BOL', 'CHL', 'ECU', 'COL', 'ARG', 'PRY', 'URY', 'VEN', 'PAN')
+IRELAND = ((-10.8, 51.2), (-5.9, 51.2), (-5.3, 54.6), (-5.95, 55.2), (-6.1, 55.5), (-10.8, 55.5))   # outlines of islands
+GREAT_BRITAIN = ((-9, 49.8), (-6.5, 49.8), (-5.6, 52), (-5.3, 54.6), (-5.95, 55.2), (-6.1, 55.5), (-9, 56), (-9, 61), (2, 61), (2, 51.3), (1.4, 50.6), (-1, 49.8))
+MORE = {
+    # Europe
+    'Anglo-Saxons': (['Anglo-Saxon England'], None), 'Burgundians': (['Burgundian Kingdom'], None), 'Bulgars': (['First Bulgarian Empire'], None),
+    'Turingians': (['Kingdom of Thuringia'], None), 'Lombard duchies': (['Duchy of Benevento'], None), 'Volga Bulgars': (['Volga Bulgaria'], None),
+    'Castilla': (['Kingdom of Castile'], None), 'Aragón': (['Crown of Aragon'], None), 'Norway': (['Old Kingdom of Norway'], None),
+    'Principality of Polotsk': (['Principality of Polotsky'], None), 'English territory': (['Kingdom of England'], None),
+    'Teutonic Knights': (['Teutonic Order', 'Livonian Conference'], None), 'Bavaria': (['Duchy of Bavaria', 'Kingdom of Bavaria'], None),
+    'Bulgar Khanate': (['Second Bulgarian Empire'], None), 'Bulgaria': (['Principality of Bulgaria'], None),
+    'Hanover': (['Electorate of Hanover', 'Kingdom of Hanover'], ('DEU',)), 'Austria-Hungary': (['Austria-Hungary'], None),
+    'France': (['Kingdom of France', 'French Consulate', 'Bourbon Kingdom of France', 'Second French Empire', 'French Third Republic'], EUROPE),
+    'Germany': (['German Empire'], EUROPE), 'North German Confederation': (['North German Confederation'], None),
+    'Greece': (['Kingdom of Greece'], None), 'Italy': (['Kingdom of Italy'], EUROPE), 'Venice': (['Republic of Venice'], None),
+    'Papal States': (['Papal States'], None), 'Kingdom of Sardinia': (['Kingdom of Sardinia'], None), 'Sardinia-Piedmont': (['House of Savoy'], None),
+    'Kingdom of the Two Sicilies': (['Kingdom of Naples', 'Kingdom of the Two Sicilies'], None),
+    'Netherlands': (['Netherlands'], EUROPE), 'Switzerland': (['Swiss Confederation'], None), 'Serbia': (['Kingdom of Serbia'], None),
+    'Romania': (['Kingdom of Romania'], None), 'Prussia': (['Kingdom of Prussia'], None), 'Portugal': (['Kingdom of Portugal', 'Iberian Union'], ('PRT',)),
+    'Spain': (['Kingdom of Spain', 'Iberian Union'], ('ESP',)), 'Spanish Habsburg': (['Kingdom of Spain'], ('ESP',)),
+    'Sweden–Norway': (['United Kingdoms of Sweden and Norway'], None), 'Denmark-Norway': (['Denmark-Norway', 'Greenland'], None),
+    'Denmark': (['Denmark', 'Greenland'], None), 'Polish–Lithuanian Commonwealth': (['Polish-Lithuanian Commonwealth'], None),
+    'Poland': (['Duchies of Poland', 'Duchy of Masovia', 'Grand Duchy of Kraków', 'Duchy of Greater Poland', 'Duchy of Silesia', 'Polish-Lithuanian Commonwealth'], None), 'Russian Empire': (['Russian Empire'], None),
+    'United Kingdom': (['Kingdom of Great Britain', 'United Kingdom'], 'by year'), 'Kingdom of Ireland': (['Kingdom of Great Britain'], IRELAND),
+    # Asia
+    'Mughal Empire': (['Mughal Empire'], None), 'Safavid Empire': (['Safavid Dynasty'], None), 'Afghanistan': (['Durrani Empire', 'Emirate of Afghanistan'], None),
+    'Ahmadnagar': (['Ahmadnagar Sultanate'], None), 'Berar': (['Berar Sultanate'], None), 'Golkonda': (['Golconda Sultanate'], None),
+    'Golconda': (['Hyderabad State'], None), 'Carnatic': (['Carnatic Sultanate'], None), 'Mysore': (['Kingdom of Mysore'], None),
+    'Maratha Confederacy': (['Maratha Empire'], None), 'Sikh Empire': (['Sikh Empire'], None), 'British East India Company': (['British East India Company'], None),
+    'British Raj': (['British Raj'], None), 'Chandellas': (['Chandela Kingdom'], None), 'Cholas': (['Chola Empire'], None), 'Solankis': (['Chaulukya Dynasty'], None),
+    'Orissa': (['Eastern Ganga Kingdom'], None), 'Pallava state': (['Late Pallava Empire'], None), 'Sind': (['Sind-Samma Dynasty'], None),
+    'Bhutan': (['Kingdom of Bhutan'], None), 'Nepal': (['Gorkha Kingdom', 'Kingdom of Nepal'], None), 'Tibet': (['Tibetans', 'Tibet'], None),
+    'Annam': (['Nguyễn Dynasty'], None), 'Đại Việt': (['Lê Dynasty', 'Mạc Dynasty', 'Đại Việt', 'Trịnh lords', 'Nguyễn lords', 'Tây Sơn Dynasty'], None), 'Champa': (['Chámpa'], None),
+    'Chen-La': (['Water Chenla', 'Land Chenla'], None), 'Cambodia': (['Cambodia'], None), 'Laos': (['Lan Xang'], None), 'Laotian states': (['Lan Xang'], None),
+    'Ayutthaya': (['Ayutthaya Kingdom'], None), 'Rattanakosin Kingdom': (['Rattanakosin Kingdom'], None), 'Burma': (['Konbaung Dynasty', 'Burma'], None),
+    'Ava': (['Toungoo Dynasty'], None), 'Pegu': (['Hanthawaddy Kingdom'], None), 'Nan Chao': (['Nanzhao', 'Kingdom of Dali'], None),
+    'French Indo-China': (['French Indochina'], None), 'Aceh': (['Sultanate of Aceh'], None), 'Dutch East Indies': (['Dutch East India Company', 'Dutch East Indies'], ('IDN',)),
+    'Liao': (['Liao Dynasty'], None), 'Korea': (['Goryeo', 'Joseon'], None), 'Koguryo': (['Goguryeo'], None), 'Silla': (['Silla'], None),
+    'Silia': (['Unified Silla'], None), 'Parhae': (['Balhae'], None), 'Chagatai Khanate': (['Moghulistan'], None), 'Nogai Horde': (['Nogai Horde'], None),
+    'Bukara Khanate': (['Khanate of Bukhara'], None), 'Khiva Khanate': (['Khanate of Khiva'], None), 'Japan': (['Heian Japan', 'Warring States Japan', 'Ashikaga Shogunate', 'Tokugawa Shogunate'], None),
+    'Imperial Japan (Fujiwara)': (['Heian Japan'], None), 'Shogun Japan (Kamakura)': (['Kamakura Shogunate'], None), 'Tokugawa shogunate': (['Tokugawa Shogunate'], None),
+    'Japan (Warring States)': (['Warring States Japan', 'Ashikaga Shogunate', 'Tokugawa Shogunate'], None), 'Imperial Japan': (['Tokugawa Shogunate', 'Empire of Japan'], None),
+    'Hadramaut': (['Hadhramaut'], None), 'Nabatean Kingdom': (['Nabataeans'], None), 'Yemen': (['Najahid Dynasty', 'Rasulid Dynasty', 'Tahirid Sultanate', 'Qasimids'], None),
+    'Muscat': (['Nabhani Dynasty'], None), 'Oman': (['Yarubid Dynasty', 'Sultanate of Oman'], ('OMN', 'ARE')), 'Trucial Oman': (['Trucial States'], None),
+    'Nejd': (['Emirate of Diriyah', 'Emirate of Nejd'], None),
+    # Africa
+    'Songhai': (['Songhai Empire'], None), 'Adal': (['Adal Sultanate'], None), 'Alwa': (['Alodia'], None), 'Makkura': (['Makuria'], None), 'Axum': (['Kingdom of Axum'], None),
+    'Funj': (['Funj Sultanate'], None), 'Darfur': (['Sultanate of Darfur'], None), 'Wadai': (['Wadai Empire'], None), 'Wadai Empire': (['Wadai Empire'], None),
+    'Kanem-Bornu': (['Bornu Empire'], None), 'Fulani Empire': (['Sokoto Caliphate'], None), 'Sokoto Caliphate': (['Sokoto Caliphate'], None), 'Asante': (['Ashanti Empire'], None),
+    'Congo': (['Kingdom of Kongo'], None), 'Egypt': (['Muhammad Ali Dynasty', 'Khedivate of Egypt'], None), 'Hafsid Caliphate': (['Hafsid Dynasty'], None),
+    'Merinides': (['Marinid Sultanate'], None), 'Abdelouadides': (['Zayyanid Dynasty'], None), 'Watassid Morocco': (['Wattasid Dynasty', 'Saadi Sultanate'], None),
+    'Morocco': (['Saadi Sultanate', 'Sharifian Empire'], None), 'Algiers': (['Regency of Algiers'], None), 'Tunis': (['Beylik of Tunis'], None),
+    'Tripolitania': (['Karamanli Dynasty'], None), 'Algeria (France)': (['French Algeria', 'French Africa'], ('DZA',)), 'Liberia': (['Republic of Liberia'], None),
+    'Cape Colony': (['Dutch Cape Colony', 'British Cape Colony'], ('ZAF',)), 'Orange Free State': (['Free Orange State'], None), 'Transvaal': (['South African Republic'], None), 'Natal': (['Colony of Natal'], None), 'Zulu': (['Zululand'], None),
+    'Imerina': (['Merina Kingdom'], None), 'Merina Kingdom': (['Merina Kingdom'], None), 'Sultanate of Zanzibar': (['Sultanate of Zanzibar'], None),
+    'Sultinate of Zanzibar': (['Sultanate of Zanzibar'], None), 'Angola': (['Kingdom of Portugal', 'Portuguese Empire'], ('AGO',)),
+    'Angola (Portugal)': (['Kingdom of Portugal'], ('AGO',)), 'Mozambique': (['Kingdom of Portugal'], ('MOZ',)),
+    # Americas
+    'Monte Albán': (['Zapotec Civilization'], None), 'Maya chiefdoms and states': (['Mayan City-States'], None), 'Maya states': (['Mayan City-States'], None),
+    'Maya city-states': (['Mayan City-States', 'Later Mayan City-States'], None), 'Mayas': (['Later Mayan City-States'], None), 'P’urhépecha': (['Michoacán'], None),
+    'Argentina': (['Argentine Confederation', 'Argentine Republic'], None), 'Bolivia': (['Bolivia'], None), 'Chile': (['Republic of Chile'], None),
+    'Colombia': (['Granadine Confederation', 'Republic of Colombia'], None), 'Republic of New Granada': (['Republic of New Granada'], None),
+    'Ecuador': (['Republic of Ecuador'], None), 'Peru': (['Republic of Peru'], None), 'Venezuela': (['Venezuela'], None), 'Paraguay': (['Paraguay'], None),
+    'Uruguay': (['Oriental Republic of Uruguay'], None), 'Peru–Bolivian Confederation': (['Peru-Bolivian Confederation'], None),
+    'United Provinces of the Río de la Plata': (['Río de la Plata'], None), 'Empire of Brazil': (['Empire of Brazil'], None),
+    'Portuguese Brazil': (['Portuguese Empire'], SOUTH_AMERICA), 'Viceroyalty of Brazil': (['Portuguese Empire'], SOUTH_AMERICA),
+    'Federal Republic of Central America': (['United Provinces of Central America'], None), 'Guatemala': (['Guatemala'], None), 'Honduras': (['Honduras'], None),
+    'Nicaragua': (['Republic of Nicaragua'], None), 'Costa Rica': (['Republic of Costa Rica'], None), 'Haiti': (['Republic of Haiti'], None),
+    'Dutch Guiana': (['Netherlands Antilles'], ('SUR',)), 'British American colonies': (['British Colonial Empire'], ('USA',)),
+    'Viceroyalty of New Spain': (['Spanish Empire'], NEW_SPAIN), 'Viceroyalty of Peru': (['Spanish Empire'], PERU),
+    'Viceroyalty of New Granada': (['Spanish Empire'], ('COL', 'VEN', 'ECU', 'PAN')),
+    'Viceroyalty of the Río de la Plata': (['Spanish Empire'], ('ARG', 'BOL', 'PRY', 'URY')),
+}
+# (map, state): pairs above that don't hold on one map. Prussia sits inside Cliopatria's German Confederation; the Cape there takes in other colonies.
+MORE_SKIP = {('1492', 'Muscat'), ('1500', 'Muscat'), ('1600', 'Nogai Horde'), ('1815', 'Prussia'), ('1836', 'Prussia'),
+             ('1836', 'Cape Colony'), ('1878', 'Cape Colony'), ('1880', 'Cape Colony'), ('1900', 'Cape Colony')}
+
+
 FILLER = r"\b(empire|kingdom|of|the|dynasty|sultanate|republic|duchy|grand|principality|khanate|caliphate|emirate|state|confederation|confederacy)\b|[^a-z ]"
 
 
 def map_defs(env):
-    """key -> [(atlas state, Cliopatria year, its states there)]: the pairs in SAME, and up to 1700 any state both sources
+    """key -> [(atlas state, Cliopatria year, its states there[, where to cut them])]: the pairs in SAME and MORE, and up to 1700 any state both sources
     give the same name, unless they disagree more than threefold about its size."""
     plain = lambda n: ' '.join(re.sub(FILLER, '', n.lower()).split())
     out = {}
     for key, (year, held) in env['map_states']().items():
-        if year > 1880:
+        if year > 1900:
             continue
         have = env['clio_states'](year)
         byname = {}
@@ -190,10 +274,23 @@ def map_defs(env):
                 continue
             if name == 'Kievan Rus':   # Cliopatria splits it into principalities after Yaroslav's death in 1054
                 rows.append((name, 1054, ["Kievan Rus'"])); continue
-            who = [n for n in SAME.get(name, []) if n in have]
+            if (key, name) == ('1600', 'Songhai'):   # Morocco took the empire in 1591: only Dendi, in the south, held out
+                rows.append((name, None, lambda: env['on_map']('1650', 'Songhai'))); continue
+            who = [n for n in SAME.get(name, []) if n in have] if year <= 1880 else []
             if not who and year <= 1700 and plain(name):
                 n = byname.get(plain(name))
                 who = [n] if n and 0.33 < have[n] / max(km, 1) < 3 else []
+            if not who and name in MORE and (key, name) not in MORE_SKIP:
+                more, clip = MORE[name]
+                who = [n for n in more if n in have]
+                if name == 'Portuguese Brazil' and not who and 'Spanish Empire' in have:   # under one crown with Spain, 1580-1640
+                    who, clip = ['Spanish Empire'], ('BRA',)
+                if clip == 'by year':   # Ireland is a kingdom of its own on the maps before the union of 1801
+                    clip = GREAT_BRITAIN if year < 1801 else EUROPE
+                if name == 'Denmark' and year > 1836:   # Iceland and Greenland are separate states on these maps
+                    who, clip = ['Denmark'], ('DNK', 'DEU')
+                if who and clip:
+                    rows.append((name, year, who, clip)); continue
             if who:
                 rows.append((name, year, who))
         if rows:
