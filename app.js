@@ -91,7 +91,7 @@ function fromAtlas(si, nation, deps) {
     if (g.prov.length || g.plus.length) { g.on = false; groups.push(g); }
   }
   const flag = s.flags && s.flags[nation] ? 'data/flags/' + s.flags[nation] : '';
-  const gone = !groups[0].prov.length && !groups[0].plus.length;
+  const gone = !own && !groups[0].prov.length && !groups[0].plus.length;
   return { title: name, when: yearLabel(s.year), year: s.year, snap: s.key, groups, flag, gone,
     desc: gone ? `${name} is not on the ${yearLabel(s.year)} map: its land was held by other states.`
       : `${name} as it stood on the ${yearLabel(s.year)} map of the Alt History Atlas${s.label ? ` (${s.label})` : ''}.` };
@@ -307,8 +307,11 @@ function drawMap(t, o) {
   const svg = d3.select('#map');
   setFrame(svg, unionBounds(drawTerritory(svg, t, k => SERIES[k % 3]), t.frame));
   const precise = $('map').dataset.precise;
-  $('mapnote').textContent = (t.gone ? `Not on the ${t.when} map. ` : '') + (precise === 'own' && t.tok === SONGHAI_1600
-    ? 'After Morocco took the empire in 1591 only Dendi, in the south, held out. Its borders are a rough estimate, drawn from modern provinces.'
+  $('mapnote').textContent = (t.gone ? `Not on the ${t.when} map. ` : '') + (LOOSE.has(t.title) ? 'This is the atlas\'s loose label for several states or peoples, not one country. ' : '') + (precise === 'own' && t.groups[0].cov.by === 'm'
+    ? (t.tok === SONGHAI_1600 ? 'After Morocco took the empire in 1591 only Dendi, in the south, held out. ' : '')
+      + 'No good map of its borders was found, so this outline is a rough estimate, put together by hand from modern provinces and districts.'
+    : precise === 'own' && t.groups[0].cov.by === 'x'
+    ? 'Drawn from today\'s coastlines and borders, which match the land it held.'
     : precise === 'own' && t.id !== 'texas'
     ? (FROM_MODERN.has(t.id) ? 'Borders follow modern provinces and districts, chosen to match the borders of the time.'
       : 'Borders from Cliopatria (Seshat Global History Databank), fitted to today\'s coastline. Before modern surveys every border is a best estimate.')
@@ -476,7 +479,10 @@ function needShape(file) {   // { t, geo }, null while loading, false if it cann
   }).catch(() => { shapeData[file] = { failed: true }; }).then(redrawMaps);
   return null;
 }
-const SONGHAI_1600 = 'atlas.1600.383';   // the one state on the maps whose better shape is not Cliopatria's
+const LOOSE = new Set(['Hindu kingdoms', 'Hindu states', 'minor Hindu kingdoms', 'minor Hindu and Buddhist states', 'Malaysian Islamic states', 'Islamic states', 'Islamic and Hindu states', 'Islamic city-states',
+  'Mesoamerican city-states and chiefdoms', 'Andean states and chiefdoms', 'Aymara kingdoms', 'Rajput Clans and Small States', 'Rift Valley States', 'Somalia', 'Malay', 'Malaya', 'Arabia', 'Turan', 'central Asian khanates',
+  'Celtic kingdoms', 'Hausa States', 'Mossi States', 'Burmese kingdoms', 'Shan states', 'Laotian states', 'Mongols', 'Mahratta states', 'Kushan Principalities', 'Sinhalese kingdoms', 'Africa', 'Akan', 'Madagascar']);
+const SONGHAI_1600 = 'atlas.1600.383';
 const FROM_MODERN = new Set(['napoleon', 'mexico1822', 'hre', 'prussia']);   // built mostly from modern provinces and districts
 const detailCache = new Map();
 function detailOf(s) {

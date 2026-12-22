@@ -23,6 +23,7 @@ from shapely.ops import unary_union
 from shapely.strtree import STRtree
 import topojson as tp
 from shape_defs import presets_defs, map_defs
+from shape_rest import EXACT
 
 ATLAS = sys.argv[1]
 WHAT = sys.argv[2] if len(sys.argv) > 2 else 'all'
@@ -98,6 +99,10 @@ def admin(a3):
 
 
 _country = {}
+
+
+def units_of(a3):
+    return [provs[i][1] for i in by_a3[a3]]
 
 
 def country(*codes):
@@ -358,6 +363,12 @@ def map_states():
     return out
 
 
+def nearest(year, names):
+    """The year closest to this one in which Cliopatria has any of the states."""
+    spans = [(r[1], r[2]) for r in clio['rows'] if clio['states'][r[0]][0] in names]
+    return min((min(max(year, a), z) for a, z in spans), key=lambda y: abs(y - year))
+
+
 def clio_states(year):
     return {n: r[4] for _, n, r in rows_at(year)}
 
@@ -393,6 +404,8 @@ def do_map(key):
             g = g.difference(never)
         shapes[i] = finish(g, year, never)
         rows[i] = tally(shapes[i])
+        if callable(who):   # built from modern units: 'x' where that is exact (islands and the like), 'm' where it is a rough guess
+            rows[i]['by'] = 'x' if name in EXACT else 'm'
     write('map-' + key, shapes)
     return key, rows, f'{len(rows)} states'
 

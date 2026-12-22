@@ -2,6 +2,7 @@
 before(empire, layer) is the empire as the atlas has it; on_map(key, states…) is the atlas map's own drawing.
 Each empire is a function giving its layers: (name, land, Cliopatria year used to square the coast, or None)."""
 import re
+from shape_rest import FOUND, built
 from shapely.geometry import Polygon
 
 # Rupert's Land, the Hudson's Bay Company's claim: roughly the land draining to Hudson Bay
@@ -259,6 +260,7 @@ FILLER = r"\b(empire|kingdom|of|the|dynasty|sultanate|republic|duchy|grand|princ
 def map_defs(env):
     """key -> [(atlas state, Cliopatria year, its states there[, where to cut them])]: the pairs in SAME and MORE, and up to 1700 any state both sources
     give the same name, unless they disagree more than threefold about its size."""
+    rest = built({**env, 'presets_defs': presets_defs, 'RUPERT': RUPERT})
     plain = lambda n: ' '.join(re.sub(FILLER, '', n.lower()).split())
     out = {}
     for key, (year, held) in env['map_states']().items():
@@ -293,6 +295,19 @@ def map_defs(env):
                     rows.append((name, year, who, clip)); continue
             if who:
                 rows.append((name, year, who))
+        done = {r[0] for r in rows}
+        for name in held:   # the rest: see shape_rest.py
+            if name in done:
+                continue
+            for a, z, y, who, clip in FOUND.get(name, []):
+                if a <= year <= z:
+                    y = env['nearest'](y or year, who)
+                    now = [n for n in who if n in env['clio_states'](y)]
+                    rows.append((name, y, now, clip) if clip else (name, y, now)); break
+            else:
+                for a, z, shape in rest.get(name, []):
+                    if a <= year <= z:
+                        rows.append((name, None, shape)); break
         if rows:
             out[key] = rows
     return out
