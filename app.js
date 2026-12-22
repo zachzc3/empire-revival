@@ -314,7 +314,7 @@ function drawMap(t, o) {
     ? 'Drawn from today\'s coastlines and borders, which match the land it held.'
     : precise === 'own' && t.id !== 'texas'
     ? (FROM_MODERN.has(t.id) ? 'Borders follow modern provinces and districts, chosen to match the borders of the time.'
-      : 'Borders from Cliopatria (Seshat Global History Databank), fitted to today\'s coastline. Before modern surveys every border is a best estimate.')
+      : 'Borders from Cliopatria (Seshat Global History Databank), fitted to today\'s coastline. ' + (t.groups[0].cov.y ? `It has none for ${t.when}, so these are from ${t.groups[0].cov.y}. ` : '') + 'Before modern surveys every border is a best estimate.')
       + ' Where they cut a province, the figures count the part inside.'
     : precise && t.snap === '1836'
     ? 'Borders composed for 1836 from the historical-basemaps of 1815 and 1871 and known changes, so they are approximate. Where they cut a district, the figures count the part inside.'

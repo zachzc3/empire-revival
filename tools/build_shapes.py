@@ -404,6 +404,8 @@ def do_map(key):
             g = g.difference(never)
         shapes[i] = finish(g, year, never)
         rows[i] = tally(shapes[i])
+        if year and name != 'Kievan Rus' and abs(year - snaps[key]['year']) > 20:   # borders borrowed from another time: the page says which
+            rows[i]['y'] = year
         if callable(who):   # built from modern units: 'x' where that is exact (islands and the like), 'm' where it is a rough guess
             rows[i]['by'] = 'x' if name in EXACT else 'm'
     write('map-' + key, shapes)

@@ -47,7 +47,7 @@ FOUND = {
     'Brandenburg': [(*ALL, 1701, ['Brandenburg-Prussia'], (5, 50, 17.8, 56))],
     'Saxony': [(1783, 1800, None, ['Electorate of Saxony'], None), (1815, 1861, 1830, ['Kingdom of Saxony'], None)],
     'Württemberg': [(*ALL, None, ['Kingdom of Württemberg'], None)], 'Electoral Hesse': [(*ALL, None, ['Electorate of Hesse'], None)],
-    'Mecklenburg-Schwerin': [(1815, 1861, None, ['Duchy of Mecklenburg'], None)], 'Hanover': [(1815, 1836, 1840, ['Kingdom of Hanover'], None)],
+    'Mecklenburg-Schwerin': [(1783, 1861, None, ['Duchy of Mecklenburg'], None)], 'Hanover': [(1815, 1836, 1840, ['Kingdom of Hanover'], None)],
     'Holstein': [(*ALL, 1848, ['Duchy of Holstein'], None)], 'Lübeck': [(*ALL, 1806, ['Free City of Lübeck'], None)],
     'Tuscany': [(1715, 1800, 1737, ['Grand Duchy of Tuscany'], None), (1815, 1836, 1848, ['Grand Duchy of Tuscany'], None)], 'Florence': [(*ALL, None, ['Grand Duchy of Tuscany'], None)],
     'Genoa': [(*ALL, None, ['Republic of Genoa'], None)], 'Savoy': [(*ALL, None, ['House of Savoy'], None)], 'Naples': [(*ALL, 1490, ['Kingdom of Naples'], (12, 37.8, 19, 43.5))],
@@ -84,10 +84,19 @@ FOUND = {
     'Maratha': [(*ALL, None, ['Maratha Empire'], None)], 'Nizam\'s Dominions': [(*ALL, None, ['Hyderabad State'], None)], 'Chola Empire': [(1279, 1279, 1259, ['Chola Empire'], None)],
     'Kediri': [(*ALL, None, ['Singhasari'], None)], 'East Java': [(*ALL, None, ['Kediri Kingdom', 'Kingdom of Janggala'], None)], 'Aceh': [(1279, 1279, None, ['Samudera Pasai Sultanate'], None)],
     'Oman': [(1900, 1900, None, ['Sultanate of Muscat and Oman'], None)], 'Yemen': [(1815, 1836, None, ['Imamate of Yemen'], None)],
-    'Jin Empire': [(500, 500, None, ['Southern Qi'], None)], 'Post-Ming Warlords': [(1648, 1648, None, ['Southern Ming'], None)], 'Manchu Empire': [(1900, 1900, None, ['Qing Dynasty'], None)],
+    'Jin Empire': [(500, 500, None, ['Southern Qi'], None)], 'Funj': [(1492, 1500, 1507, ['Funj Sultanate'], None)], 'Bulgar Khanate': [(1066, 1066, 1010, ['First Bulgarian Empire'], None)], 'Post-Ming Warlords': [(1648, 1648, None, ['Southern Ming'], None)], 'Manchu Empire': [(1900, 1900, None, ['Qing Dynasty'], None)],
     'Korea': [(1900, 1900, None, ['Korean Empire'], None)], 'Persia': [(1900, 1900, None, ['Qajar Dynasty'], None)], 'Silla': [(1, 1, None, ['Jinhan'], None)], 'Paekche': [(*ALL, None, ['Baekje'], None)],
     'Yamato': [(*ALL, 540, ['Asuka Japan'], None)],
+    'Kingdom of Sukhotai': [(*ALL, 1241, ['Sukhothai Kingdom'], None)], 'Luva': [(*ALL, None, ['Lavo Kingdom'], None)],
+    'Montenegro': [(1878, 1900, None, ['Principality of Montenegro'], None)],
+    # loose labels: the states Cliopatria has there
+    'Hindu kingdoms': [(1066, 1066, None, ['Chauhan Dynasty', 'Paramara Dynasty', 'Lohara Dynasty'], None)],
+    'minor Hindu kingdoms': [(*ALL, None, ['Yadava Dynasty', 'Kakatiya Dynasty', 'Hoysala Kingdom'], None)],
+    'Malaysian Islamic states': [(*ALL, None, ['Sultanate of Brunei', 'Sultanate of Palembang', 'Demak Sultanate', 'Sultanate of Johor', 'Sultanate of Kedah', 'Sultanate of Banten', 'Sultanate of Banjar',
+                                               'Sultanate of Gowa', 'Sultanate of Sulu', 'Sultanate of Maguindanao', 'Sultanate of Perak', 'Sultanate of Aceh', 'Samudera Pasai Sultanate'], None)],
+    'Islamic and Hindu states': [(1530, 1600, None, ['Sultanate of Bengal', 'Bijapur Sultanate', 'Bidar Sultanate', 'Berar Sultanate', 'Kashmiri Sultanate', 'Nayaks of Madurai', 'Nayaks of Thanjavur', 'Kingdom of Mysore'], None)],
     # Americas
+    'New Amsterdam': [(1648, 1648, None, ['New Netherland'], (-80, 38, -69, 46)), (1700, 1700, 1660, ['New Netherland'], (-80, 38, -69, 46))],
     'Brazil': [(1900, 1900, None, ['Brazilian Republic'], None)], 'Paraguay': [(1870, 1871, 1877, ['Paraguay'], None)], 'Chimú': [(1492, 1492, 1460, ['Chimu Empire'], None)],
     'Mexihcah (Triple Alliance)': [(*ALL, None, ['Aztec Triple Alliance'], None)], 'Mayas': [(1600, 1648, None, ['Itza Mayans'], None)],
 }
@@ -95,13 +104,14 @@ FOUND = {
 WHOLE = {   # today's country, or countries, whose land it was
     'Anguilla': 'AIA', 'Dominica': 'DMA', 'Antigua and Barbuda': 'ATG', 'Saint Kitts and Nevis': 'KNA', 'Saint Kitts and Nevis (UK)': 'KNA', 'Montserrat': 'MSR', 'Grenada': 'GRD', 'Saint Lucia': 'LCA',
     'Saint Vincent and the Grenadines': 'VCT', 'Barbados': 'BRB', 'Barbados (UK)': 'BRB', 'Bahamas': 'BHS', 'Bahamas (UK)': 'BHS', 'Turks and Caicos Islands': 'TCA', 'Trinidad': 'TTO', 'Malta': 'MLT',
-    'Hong Kong': 'HKG', 'Fiji': 'FJI', 'Samoa': 'WSM', 'Tonga': 'TON', 'Niue': 'NIU', 'Wallis and Futuna Islands': 'WLF', 'American Samoa': 'ASM', 'Iceland': 'ISL', 'Taiwan': 'TWN', 'Philippines': 'PHL',
+    'Hong Kong': 'HKG', 'Saint Martin': 'MAF', 'Saint Barthelemy': 'BLM', 'San Marino': 'SMR', 'Basutoland': 'LSO', 'Swaziland': 'SWZ', 'Fiji': 'FJI', 'Samoa': 'WSM', 'Tonga': 'TON', 'Niue': 'NIU', 'Wallis and Futuna Islands': 'WLF', 'American Samoa': 'ASM', 'Iceland': 'ISL', 'Taiwan': 'TWN', 'Philippines': 'PHL',
     'Qatar': 'QAT', 'Cyprus': 'CYP CYN ESB WSB', 'Belize': 'BLZ', 'Papua New Guinea': 'PNG', 'Jamaica (UK)': 'JAM', 'Cuba (Spain)': 'CUB', 'Dominican Republic': 'DOM', 'El Salvador': 'SLV',
     'Saint-Domingue': 'HTI', 'Belgium': 'BEL', 'Portuguese Timor': 'TLS', 'Virgin Islands (Danemark)': 'VIR', 'Virgin Islands (UK)': 'VGB', 'United States Virgin Islands': 'VIR', 'Tunisia': 'TUN',
     'Burundi': 'BDI', 'Rwanda': 'RWA', 'Bosnia-Herzegovina': 'BIH', 'Canada': 'CAN', 'British North America (UK)': 'CAN', 'Nepal': 'NPL', 'Saylan': 'LKA', 'Sinhalese kingdoms': 'LKA', 'Sinhalese kingdom': 'LKA',
     'Simhala': 'LKA', 'Czechs': 'CZE', 'Boihaenum': 'CZE', 'Danes': 'DNK', 'Northmen': 'NOR', 'Tuʻi Tonga Empire': 'TON WLF NIU WSM',
 }
 EXACT = set(WHOLE) - {'Danes', 'Northmen', 'Czechs', 'Boihaenum', 'Tuʻi Tonga Empire', 'Burundi', 'Rwanda', 'Bosnia-Herzegovina', 'Nepal', 'Canada', 'British North America (UK)'} | {
+    'Franche-Comté', 'Lucca', 'Geneva', 'Netherlands Antilles', 'Sikkim (Indian princely state)', 'Kingdom of Hawaii', 'Thuringia', 'Confederate States',
     'United States', 'Florida', 'Florida (Spain)', 'Oregon Country', 'Guadeloupe', 'Martinique', 'French Guiana', 'Bali', 'Sakhalin', 'Hainan', 'Corsica', 'Sardinia', 'Sicily', 'Hispaniola (Spain)', 'Ceylon',
     'New South Wales', 'New South Wales (UK)', 'South Australia (UK)', 'Western Australia (UK)', 'Northern Territory (UK)', 'Queensland (UK)', 'Victoria (UK)', "Van Diemen's Land (UK)"}   # islands and the like: nothing to guess
 
@@ -130,11 +140,9 @@ def built(env):
         return unary_union(out)
 
     T = {n: [(*ALL, lambda v=v: K(*v.split()))] for n, v in WHOLE.items()}
-    T['Bosnia-Herzegovina'] = [(1878, 1900, T['Bosnia-Herzegovina'][0][2])]
-    T['Hong Kong'] = [(1842, 1900, T['Hong Kong'][0][2])]
 
     def add(name, *rows):
-        T[name] = [r if len(r) == 3 else (*ALL, r[0]) for r in rows]
+        T.setdefault(name, []).extend(r if len(r) == 3 else (*ALL, r[0]) for r in rows)
 
     merina = lambda: D('MDG', (46.7, -19.7), (48.2, -19.7), (48.2, -18.2), (46.7, -18.2))
     # Africa
@@ -328,4 +336,98 @@ def built(env):
     for n, q in (('South Australia (UK)', 'South Australia'), ('Western Australia (UK)', 'Western Australia'), ('Northern Territory (UK)', 'Northern Territory'), ('Queensland (UK)', 'Queensland'),
                  ('Victoria (UK)', 'Victoria'), ("Van Diemen's Land (UK)", 'Tasmania')):
         add(n, (aus(q),))
+
+    # ---- the last of them: places the atlas put in the wrong spot, peoples without borders, posts on a coast
+    # Africa
+    add('Blemmyes', (lambda: P('SDN', 'Red Sea'),))
+    add('Shoa', (lambda: D('ETH', (38.3, 8.5), (40.6, 8.5), (40.6, 10.6), (38.3, 10.6)),))
+    add('Darfur', (0, 1600, lambda: P('SDN', 'North Darfur', 'Western Darfur', 'Central Darfur')))
+    add('Wadai', (0, 1600, lambda: P('TCD', 'Ouaddaï', 'Wadi Fira')))
+    dendi = lambda: P('NER', 'Tillabéri', 'Niamey')
+    add('Songhai', (1648, 1700, lambda: U(dendi(), P('BFA', 'Oudalan', 'Séno', 'Yagha', 'Komondjari'))), (1701, 1800, lambda: U(dendi(), P('BFA', 'Yagha'))))
+    add('Portuguese East Africa', (1648, 1800, lambda: P('MOZ', 'Sofala', 'Zambezia')))
+    add('Delagoa Bay', (lambda: P('MOZ', 'Maputo'),))
+    add('Senegal', (1648, 1836, lambda: U(P('SEN', 'Dakar'), D('SEN', (-16.8, 15.6), (-15.9, 15.6), (-15.9, 16.5), (-16.8, 16.5)))))
+    toro = lambda: U(P('SEN', 'Matam'), D('SEN', (-15.7, 15.7), (-13.5, 15.7), (-13.5, 16.9), (-15.7, 16.9)))
+    add('Futa Toro', (toro,))
+    add('Tekrur', (toro,))
+    add('Kali', (lambda: P('MLI', 'Kayes'),))
+    add('Africa', (lambda: P('NGA', 'Osun', 'Ondo'),))
+    add('Rift Valley States', (lambda: U(K('RWA', 'BDI'), D('UGA', (29.4, -1.6), (31.1, -1.1), (31.2, 1), (29.6, .9))),))
+    add('Somalia', (lambda: K('SOM', 'SOL'),))
+    add('Liberia', (1836, 1836, lambda: P('LBR', 'Montserrado', 'Margibi', 'Grand Bassa')))
+    add('Gambia', (0, 1880, lambda: P('GMB', 'Banjul', 'West Coast')), (1881, 1900, lambda: K('GMB')))
+    add('Harer (Egypt)', (lambda: U(P('ETH', 'Harari People', 'Dire Dawa'), D('ETH', (41.3, 8.7), (43.4, 8.9), (43.4, 11), (41.3, 10))),))
+    add('Rabih az-Zubayr', (lambda: P('CAF', 'Vakaga', 'Bamingui-Bangoran', 'Haute-Kotto'),))
+    add('Lagos', (lambda: P('NGA', 'Lagos'),))
+    add('Calabar', (lambda: P('NGA', 'Cross River'),))
+    add('Ivory Coast', (lambda: P('CIV', 'Sud-Comoé', 'Lagunes', 'Agnéby'),))
+    add('Spanish Guinea', (1861, 1880, lambda: P('GNQ', 'Annobón', 'Bioko Norte', 'Bioko Sur', 'Litoral')), (1881, 1900, lambda: K('GNQ')))
+    add('Gabon', (0, 1880, lambda: P('GAB', 'Estuaire', 'Ogooué-Maritime')), (1881, 1900, lambda: K('GAB')))
+    add('Barotse', (lambda: P('ZMB', 'Western'),))
+    add('Benin', (1861, 1900, lambda: P('NGA', 'Edo')))
+    add('Opobo', (lambda: D('NGA', (7.2, 4.2), (7.95, 4.2), (7.95, 4.9), (7.2, 4.9)),))
+    add('Ato trading confederacy', (lambda: P('NGA', 'Abia', 'Imo', 'Ebonyi'),))
+    add('Accra', (lambda: P('GHA', 'Greater Accra'),))
+    add('Second Samori Empire', (lambda: P('CIV', 'Savanes', 'Worodougou', 'Vallée du Bandama', 'Zanzan'),))
+    add('Kong', (lambda: D('CIV', (-5.4, 8.4), (-3.5, 8.4), (-3.5, 10), (-5.4, 10)),))
+    # Europe and the Caucasus
+    for n, a3, q in (('Lucca', 'ITA', ['Lucca']), ('Geneva', 'CHE', ['Genève']), ('Thuringia', 'DEU', ['Thüringen']), ('Franche-Comté', 'FRA', ['Doubs', 'Jura', 'Haute-Saône']),
+                     ("Rus' Khaganate", 'RUS', ['Leningrad', 'City of St. Petersburg', 'Novgorod']), ('Tashir', 'ARM', ['Lori', 'Tavush']), ('Emirate of Tiflis', 'GEO', ['Tbilisi']),
+                     ('Syunik', 'ARM', ['Syunik', 'Vayots Dzor']), ('Artsakh', 'AZE', ['Kəlbəcər', 'Xocalı', 'Xocavənd', 'Şuşa', 'Stepanakert', 'Tərtər', 'Ağdam']), ('Goghtn', 'AZE', ['Ordubad', 'Culfa']),
+                     ('Maskat', 'AZE', ['Xaçmaz', 'Qusar', 'Quba', 'Dəvəçi']),
+                     ('Arran', 'AZE', ['Gəncə', 'Goranboy', 'Bərdə', 'Yevlakh', 'Yevlakh Rayon', 'Şəmkir', 'Xanlar', 'Samux', 'Naftalan', 'Ağcabədi', 'Beyləqan', 'Mingəçevir', 'Daşkəsən'])):
+        add(n, (lambda a3=a3, q=q: P(a3, *q),))
+    add('Kakheti-Hereti', (lambda: U(P('GEO', 'Kakheti'), P('AZE', 'Balakən', 'Zaqatala', 'Qax', 'Şəki')),))
+    add('Lombardy', (1648, 1715, lambda: P('ITA', 'Mantova')))
+    add('Montenegro', (0, 1836, lambda: P('MNE', 'Cetinje', 'Danilovgrad')))
+    # Asia
+    add('Mascat', (lambda: U(oman(), P('OMN', 'Musandam', 'Al Buraymi', 'Al Dhahira'), K('ARE')),))
+    add('Gharra', (lambda: P('OMN', 'Al Wusta'),))
+    add('Hindu kingdoms', (1, 1, lambda: U(P('IND', 'Uttar Pradesh', 'Bihar', 'Jharkhand', 'West Bengal'), K('BGD'))), (1700, 1715, lambda: U(C(1700, 'Nayaks of Madurai', 'Thanjavur Maratha Kingdom'), P('IND', 'Kerala'))))
+    add('Kushan Principalities', (lambda: P('PAK', 'K.P.', 'Northern Areas', 'Azad Kashmir', 'F.C.T.', 'F.A.T.A.'),))
+    add('Hindu states', (lambda: U(C(800, 'Karkota Dynasty'), P('IND', 'Odisha', 'Chhattisgarh')),))
+    add('Rajput Clans and Small States', (raj,))
+    add('Mahratta states', (lambda: P('IND', 'Rajasthan', 'Haryana', 'Delhi'),))
+    add('Klachuris', (lambda: D('IND', (79, 21), (83.5, 21), (83.5, 24.2), (79, 24.2)),))
+    add('Islamic states', (lambda: U(P('PAK', 'Sind'), P('IND', 'Gujarat'), D('IND', (74, 21.3), (78.5, 21.3), (78.5, 25), (74, 25))),))
+    add('Islamic and Hindu states', (1648, 1648, lambda: P('IND', 'Odisha', 'Chhattisgarh')))
+    add('Malabar', (lambda: P('IND', 'Kerala'),))
+    add('Sikkim (Indian princely state)', (lambda: P('IND', 'Sikkim'),))
+    borneo = lambda: U(P('IDN', 'Kalimantan Barat', 'Kalimantan Selatan', 'Kalimantan Tengah', 'Kalimantan Timur'), P('MYS', 'Sabah', 'Sarawak', 'Labuan'), K('BRN'))
+    isthmus = lambda: U(P('MYS', but=('Sabah', 'Sarawak', 'Labuan')), P('THA', 'Chumphon', 'Krabi', 'Nakhon Si Thammarat', 'Narathiwat', 'Pattani', 'Phangnga', 'Phatthalung', 'Phuket', 'Prachuap Khiri Khan', 'Ranong',
+                                                                       'Satun', 'Songkhla', 'Surat Thani', 'Trang', 'Yala'))
+    add('Malay', (lambda: U(borneo(), K('PHL'), P('IDN', 'Sulawesi Barat', 'Sulawesi Selatan', 'Sulawesi Tengah', 'Sulawesi Tenggara', 'Sulawesi Utara', 'Gorontalo', 'Nusa Tenggara Barat')),))
+    add('minor Hindu and Buddhist states', (0, 1000, isthmus), (1001, 1900, lambda: U(isthmus(), borneo())))
+    add('Mongols', (lambda: U(P('MNG', 'Hentiy', 'Dornod', 'Selenge', 'Töv', 'Sühbaatar', 'Ulaanbaatar', 'Darhan-Uul'), D('RUS', (104, 49), (119, 49), (119, 53), (104, 53))),))
+    add('Khanate of Sibir', (lambda: P('RUS', "Tyumen'", 'Omsk'),))
+    add('Nogai Horde', (1600, 1600, lambda: P('KAZ', 'Atyrau', 'Aqtöbe')))
+    add('Post-Ming Warlords', (1700, 1700, lambda: P('CHN', 'Yunnan', 'Guizhou', 'Guangxi', 'Guangdong', 'Fujian')))   # the Three Feudatories' provinces
+    add('Middag Kingdom', (lambda: P('TWN', 'Taichung City'),))
+    add('Dutch Formosa', (lambda: P('TWN', 'Tainan City', 'Chiayi', 'Chiayi City', 'Kaohsiung City', 'Pingtung', 'Yunlin'),))
+    add('Ceylon (Dutch)', (1648, 1648, lambda: P('LKA', 'Gālla', 'Mātara', 'Gampaha')))
+    # Americas
+    add('Miller', (lambda: D('USA', (-89.8, 32.6), (-87.5, 32.6), (-87.5, 35), (-89.8, 35)),))
+    add('Coqs', (lambda: D('USA', (-125, 42.8), (-123.8, 42.8), (-123.8, 43.7), (-125, 43.7)),))
+    add('Knucati', (lambda: D('USA', (-87.2, 33.9), (-85.4, 33.9), (-85.4, 35.2), (-87.2, 35.2)),))
+    add('Obiwa', (lambda: D('CAN USA', (-92.5, 45.7), (-80, 45.7), (-80, 48), (-88, 50.5), (-92.5, 48.5)),))
+    add('Virginia', (lambda: D('USA', (-78.8, 36.4), (-75.5, 36.6), (-75.4, 38), (-76.4, 38), (-77.2, 38.5), (-77.2, 39), (-78.3, 38.7)),))
+    add('Massachusetts Bay', (0, 1690, lambda: P('USA', 'Massachusetts', 'New Hampshire')), (1691, 1900, lambda: P('USA', 'Massachusetts', 'Maine')))
+    add('Louisiana', (lambda: P('USA', 'Louisiana', 'Mississippi'),))
+    add('Kingdom of Hawaii', (lambda: P('USA', 'Hawaii'),))
+    add('Confederate States', (lambda: env['on_map']('1861', 'Confederate States'),))
+    add('United States', (1861, 1861, lambda: env['on_map']('1861', 'United States')))
+    add('Mesoamerican city-states and chiefdoms', (lambda: P('MEX', 'Colima', 'Jalisco', 'Michoacán', 'Guerrero', 'Guanajuato', 'Puebla', 'Morelos', 'Tlaxcala', 'Veracruz'),))
+    add('Nahua ( Morelos, Puebla, Tlaxcala, Veracruz, Hidalgo, San Luis Potosi)', (lambda: P('MEX', 'Morelos', 'Puebla', 'Tlaxcala', 'Veracruz', 'Hidalgo', 'San Luis Potosí'),))
+    add('Mayas', (1700, 1900, lambda: P('MEX', 'Quintana Roo')))
+    add("K'iche'", (lambda: P('GTM', 'Quiché', 'Totonicapán', 'Quezaltenango', 'Retalhuleu', 'Suchitepéquez'),))
+    add('Nahua', (lambda: P('SLV', 'Ahuachapán', 'Santa Ana', 'Sonsonate', 'La Libertad', 'San Salvador', 'Cuscatlán', 'La Paz', 'San Vicente'),))
+    add('Miskito', (lambda: U(P('NIC', 'Atlántico Norte'), P('HND', 'Gracias a Dios')),))
+    add('Bostos', (lambda: D('CRI', (-85.2, 10.2), (-83.8, 10.2), (-83.8, 11.3), (-85.2, 11.3)),))
+    add('Yazne', (lambda: P('ECU', 'El Oro'),))
+    add('Andean states and chiefdoms', (lambda: P('PER', 'Cajamarca', 'Piura', 'Lambayeque', 'Áncash', 'Lima', 'Lima Province', 'Callao', 'Ica', 'Huánuco', 'Pasco', 'Junín', 'Huancavelica', 'Ayacucho', 'Apurímac', 'Cusco', 'Arequipa'),))
+    add('Wari', (lambda: P('PER', 'Ayacucho', 'Huancavelica', 'Apurímac'),))
+    add('Boe', (lambda: D('BRA', (-58, -18.5), (-52, -18.5), (-52, -14.5), (-58, -14.5)),))
+    add('Surinam', (lambda: P('SUR', 'Marowijne', 'Saramacca', 'Wanica', 'Paramaribo', 'Commewijne', 'Para'),))
+    add('Netherlands Antilles', (lambda: U(K('CUW', 'ABW'), P('NLD', 'Bonaire', 'Saba', 'St. Eustatius')),))
     return T
