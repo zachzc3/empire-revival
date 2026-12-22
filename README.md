@@ -22,7 +22,7 @@ Companion to the [Alt History Atlas](https://zachzc3.github.io/alt-history-atlas
 
 ## How the numbers are made
 
-- **Territory**: real historical borders (historical-basemaps, GPL-3.0) laid over today's provinces, and over districts where a border cuts through one. The Napoleonic and Mexican empires are drawn from modern provinces.
+- **Territory**: most featured empires, and about 300 states on the maps up to 1880, use borders from Cliopatria (as corrected in the atlas's Every Year map), fitted to today's coastline. The Holy Roman, Napoleonic and Mexican empires and Prussia are put together from modern provinces and districts; Texas and the remaining states use historical-basemaps (GPL-3.0). Where a border cuts a province, the figures count the share of its people and land inside. Borders before 1800 are best estimates.
 - **Today**: each modern country's latest figures, shared out by the people who live in the part the territory covers (province populations from Wikidata censuses). Population is solid; GDP, armed forces and religion are rougher, since they are not spread evenly within a country.
 - **Nuclear warheads** follow a country's capital: the territory gets an arsenal if it holds that capital today.
 - **Power score**: the average of the territory's shares of world population, GDP (PPP), military spending, armed forces and energy use, in the spirit of the Correlates of War index of national capability.
@@ -31,6 +31,7 @@ Companion to the [Alt History Atlas](https://zachzc3.github.io/alt-history-atlas
 ## Data sources
 
 - Our World in Data (CC BY 4.0), which republishes: World Bank (population, GDP, armed forces), SIPRI (military spending), Pew Research Center 2025 (religion), Energy Institute (energy), UN (life expectancy), Federation of American Scientists (nuclear warheads), Maddison Project Database 2023, HYDE.
+- Borders: [Cliopatria](https://github.com/Seshat-Global-History-Databank/cliopatria), Seshat Global History Databank (CC BY 4.0; [paper](https://doi.org/10.1038/s41597-025-04516-9)). Changes: fitted to modern coastlines, some states merged or trimmed.
 - Maps from the Alt History Atlas: Natural Earth (public domain), geoBoundaries, historical-basemaps by A. Ourednik (GPL-3.0), Wikidata (CC0).
 - Flags and emblems: Wikimedia Commons, each one credited by file, author and licence under its image (public domain or Creative Commons), and flag-icons (MIT). Where a state had no flag in the modern sense, the image is an emblem, coin, glyph or portrait from its era.
 
@@ -59,6 +60,16 @@ python tools/build_true.py <natural-earth folder> <historical-basemaps folder> [
 Given the atlas folder, it also copies the files to the atlas's `data/history/true`.
 
 It writes `data/true/<map>.json`: each state's real shape clipped to the coastline, and the share of every unit its border cuts.
+
+Better shapes come last:
+
+```
+python tools/build_shapes.py <alt-history-atlas folder>                 # everything
+python tools/build_shapes.py <alt-history-atlas folder> presets roman   # one featured empire
+python tools/build_shapes.py <alt-history-atlas folder> maps 800        # one atlas map
+```
+
+It writes `data/shapes/`: an outline file per empire, one per atlas map, and `index.json` with what each covers. What each empire is made of, and which atlas states match which Cliopatria states, is set in `tools/shape_defs.py`. Where a state has a shape here, the page uses it instead of `data/true/`. Run it again after `build_empires.py` if the atlas's provinces change.
 
 Flags and emblems come from a separate step, run before the build:
 

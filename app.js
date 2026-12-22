@@ -8,6 +8,9 @@ const RELIGION = { chr: 'Christian', mus: 'Muslim', rel: 'No religion', hin: 'Hi
 let topo, provObj, feats, P, atlas, stats, units, presets, flagIdx, N;
 let cur = null;        // { title, when, desc, year, snap, groups: [{name, prov, plus, minus, on}], flag }
 let landPath, borderPath;
+// own shapes (tools/build_shapes.py): what each covers; the outlines load when a map needs them
+let shapeIdx = { presets: {}, maps: {} };
+const shaped = (cov, file, i) => ({ cov, file, i, prov: cov.p.filter(x => x[2] >= 0.5).map(x => x[0]), plus: [], minus: [] });
 
 // ---------------------------------------------------------------- formatting
 function fmtNum(n, unit = '') {
@@ -48,6 +51,7 @@ async function init() {
     throw e;
   }
   trueKeys = new Set(await get('data/true/index.json').catch(() => []));
+  shapeIdx = await get('data/shapes/index.json').catch(() => shapeIdx);
   provObj = topo.objects.provinces;
   fixWinding(topo, provObj);
   feats = topojson.feature(topo, provObj).features;
@@ -80,6 +84,8 @@ function fromAtlas(si, nation, deps) {
     return { name: label, prov, plus, minus, names: [...names], on: true };
   };
   const groups = [group(name, core)];
+  const own = (shapeIdx.maps[s.key] || {})[nation];
+  if (own) Object.assign(groups[0], shaped(own, 'map-' + s.key, nation));
   if (deps) {
     const g = group('Colonies and dependencies', dep);
     if (g.prov.length || g.plus.length) { g.on = false; groups.push(g); }
@@ -97,8 +103,10 @@ function fromPreset(p) {
     const n = p.groups[0].names[0], i = N.findIndex(x => x.name === n) + 1;
     if (i && s.flags[i]) flag = 'data/flags/' + s.flags[i];
   }
+  const own = shapeIdx.presets[p.id];   // its first layer keeps the atlas's names, which the timeline follows
+  const groups = own ? own.map((c, i) => ({ name: c.name, names: i ? [] : p.groups[0].names, ...shaped(c, p.id, i) })) : p.groups;
   return { id: p.id, title: p.title, when: p.when, year: p.year, snap: p.snap, desc: p.desc, flag, credit: p.credit,
-    groups: p.groups.map((g, k) => ({ ...g, on: k === 0 || DEFAULT_ON.has(g.name) })) };
+    groups: groups.map((g, k) => ({ ...g, on: k === 0 || DEFAULT_ON.has(g.name) })) };
 }
 
 // ---------------------------------------------------------------- the sums
@@ -106,11 +114,26 @@ function compute(t) {
   const yi = stats.years.indexOf(t.year);
   const pieces = new Map(); // a3 -> people of ours in the territory
   const held = new Set(), partial = new Set();
+  const got = new Map();   // province -> share of its area inside
+  const cityIn = new Set(), capIn = new Set(), whole = new Set();
   let km2 = 0;
   const add = (a3, pop) => pieces.set(a3, (pieces.get(a3) || 0) + pop);
   for (const g of t.groups) {
     if (!g.on) continue;
-    for (const i of g.prov) if (!held.has(i)) { held.add(i); add(P[i].a3, P[i].pop || 0); km2 += units.km2[i]; }
+    if (g.cov) {   // drawn from its own outline: count the exact share of every province
+      for (const [i, pop, area] of g.cov.p) {
+        const was = got.get(i) || 0, k = area ? Math.min(1, (1 - was) / area) : 0;
+        add(P[i].a3, k * pop * (P[i].pop || 0)); km2 += k * area * units.km2[i];
+        got.set(i, Math.min(1, was + area));
+        if (got.get(i) >= 0.5) held.add(i);
+      }
+      g.cov.c.forEach(c => cityIn.add(c)); g.cov.k.forEach(c => capIn.add(c));
+      continue;
+    }
+    for (const i of g.prov) if ((got.get(i) || 0) < 1) {
+      const k = 1 - (got.get(i) || 0);
+      held.add(i); got.set(i, 1); whole.add(i); add(P[i].a3, k * (P[i].pop || 0)); km2 += k * units.km2[i];
+    }
     for (const d of g.minus) { const [pop, k, i] = units.districts[d]; add(P[i].a3, -pop); km2 -= k; }
     for (const d of g.plus) { const [pop, k, i] = units.districts[d]; add(P[i].a3, pop); km2 += k; if (!held.has(i)) partial.add(i); }
   }
@@ -119,7 +142,7 @@ function compute(t) {
   if (T) {
     const done = new Set();
     for (const g of t.groups) {
-      if (!g.on) continue;
+      if (!g.on || g.cov) continue;
       for (const n of g.names) {
         const i = nIdx(n);
         if (!i || done.has(i) || !T.adj[i]) continue;
@@ -132,7 +155,7 @@ function compute(t) {
     }
   }
   const o = { km2, pop: 0, gdp: 0, ppp: 0, mil: 0, troops: 0, energy: 0, popThen: 0, gdpThen: 0, nukes: 0,
-    rel: {}, life: 0, lifeW: 0, missing: { gdp: 0, mil: 0, troops: 0 }, countries: [], held, partial };
+    rel: {}, life: 0, lifeW: 0, missing: { gdp: 0, mil: 0, troops: 0 }, countries: [], held, partial, got };
   for (const [a3, p] of pieces) {
     if (p <= 0) continue;
     const c = stats.countries[a3];
@@ -156,11 +179,11 @@ function compute(t) {
   }
   o.countries = [...byCode.values()].sort((a, b) => b.people - a.people);
   o.life = o.lifeW ? o.life / o.lifeW : null;
-  for (const [code, n] of Object.entries(stats.nukes)) if (held.has(units.capitals[code])) o.nukes += n;
+  for (const [code, n] of Object.entries(stats.nukes)) if (capIn.has(code) || whole.has(units.capitals[code])) o.nukes += n;
   const W = stats.world;
   o.power = ['pop', 'ppp', 'mil', 'troops', 'energy'].reduce((s, k) => s + (k === 'pop' ? o.pop : o[k]) / W[k], 0) / 5;
   if (yi >= 0) { o.worldPopThen = stats.worldThen.pop[yi]; o.worldGdpThen = stats.worldThen.pop[yi] * stats.worldThen.gdppc[yi]; }
-  o.cities = units.cities.filter(c => held.has(c[2])).slice(0, 12);
+  o.cities = units.cities.filter((c, k) => cityIn.has(k) || whole.has(c[2])).slice(0, 12);
   return o;
 }
 const peopleByCode = {};
@@ -284,7 +307,11 @@ function drawMap(t, o) {
   const svg = d3.select('#map');
   setFrame(svg, unionBounds(drawTerritory(svg, t, k => SERIES[k % 3]), t.frame));
   const precise = $('map').dataset.precise;
-  $('mapnote').textContent = (t.gone ? `Not on the ${t.when} map. ` : '') + (precise && t.snap === '1836'
+  $('mapnote').textContent = (t.gone ? `Not on the ${t.when} map. ` : '') + (precise === 'own' && t.id !== 'texas'
+    ? (FROM_MODERN.has(t.id) ? 'Borders follow modern provinces and districts, chosen to match the borders of the time.'
+      : 'Borders from Cliopatria (Seshat Global History Databank), fitted to today\'s coastline. Before modern surveys every border is a best estimate.')
+      + ' Where they cut a province, the figures count the part inside.'
+    : precise && t.snap === '1836'
     ? 'Borders composed for 1836 from the historical-basemaps of 1815 and 1871 and known changes, so they are approximate. Where they cut a district, the figures count the part inside.'
     : precise
     ? 'Borders as drawn in historical-basemaps, clipped to today\'s coastline. Where they cut a district, the figures count the part inside.'
@@ -339,16 +366,26 @@ function drawTerritory(svg, t, color) {
     svg.append('path').attr('class', 'borders').attr('d', borderPath);   // today's borders, under the territory
     svg.append('g').attr('class', 'groups');
   }
+  const on = t.groups.filter(x => x.on);
+  // an outline still on its way: keep what is drawn until it arrives
+  if (on.map(x => x.cov && needShape(x.file)).includes(null)) return svg.node().drawnBounds || null;
   const g = svg.select('g.groups');
   g.selectAll('*').remove();
   let bounds = null;
   const seen = new Set();
   const grow = b => { bounds = unionBounds(bounds, b); };
-  const T = t.snap ? needTrue(t.snap) : null;
+  const T = t.snap && on.some(x => !x.cov) ? needTrue(t.snap) : null;
   let anyTrue = false;
   t.groups.forEach((grp0, k) => {
     if (!grp0.on) return;
     let grp = grp0;
+    const S = grp0.cov && needShape(grp0.file);
+    if (S && S.geo.has(grp0.i)) {
+      const m = unglobe(topojson.feature(S.t, S.geo.get(grp0.i)).geometry);
+      g.append('path').attr('class', 'held' + (k ? ' extra' : '')).attr('fill', color(k)).attr('stroke', color(k)).attr('d', path(m)).attr('data-tip', grp0.name);
+      grow(path.bounds(m));
+      return;
+    }
     // the real historical shape, where the source has one; the mosaic below covers the rest
     if (T) {
       const ids = new Set(grp0.names.map(nIdx).filter(i => i && T.geo.has(i)));
@@ -401,7 +438,8 @@ function drawTerritory(svg, t, color) {
       .attr('d', path(unglobe(topojson.merge(topo, parts.map(i => provObj.geometries[i])))))
       .attr('data-tip', `${grp.name}: part of ${parts.length} provinces`);
   });
-  svg.node().dataset.precise = anyTrue ? '1' : '';
+  svg.node().dataset.precise = on[0] && on[0].cov ? 'own' : anyTrue ? '1' : '';
+  svg.node().drawnBounds = bounds;
   return bounds;
 }
 // ---- real historical shapes and the corrections they bring (data/true/<map>.json, from tools/build_true.py)
@@ -424,6 +462,19 @@ function needTrue(key) {
   return null;
 }
 function rerenderAll() { if (cmp) renderCompare(); else if (cur) { const y = scrollY; render(); scrollTo(0, y); } }
+// ---- the featured empires' own outlines (data/shapes/, from tools/build_shapes.py)
+const shapeData = {};
+function needShape(file) {   // { t, geo }, null while loading, false if it cannot be had (the provinces are drawn instead)
+  const d = shapeData[file];
+  if (d) return d.t ? d : d.failed ? false : null;
+  shapeData[file] = { loading: true };
+  fetch(`data/shapes/${file}.json`).then(r => { if (!r.ok) throw new Error(file); return r.json(); }).then(j => {
+    fixWinding(j, j.objects.s);
+    shapeData[file] = { t: j, geo: new Map(j.objects.s.geometries.map(g => [g.properties.i, g])) };
+  }).catch(() => { shapeData[file] = { failed: true }; }).then(redrawMaps);
+  return null;
+}
+const FROM_MODERN = new Set(['napoleon', 'mexico1822', 'hre', 'prussia']);   // built mostly from modern provinces and districts
 const detailCache = new Map();
 function detailOf(s) {
   if (!detailCache.has(s.key)) {
@@ -630,6 +681,7 @@ function lineageFor(t) {
       Object.assign(p, { name: N[p.o - 1].name, km2: o2.km2, pop: o2.pop, popThen: o2.popThen });
       const own = atlas.snapshots[p.si].owners;
       for (let i = 0; i < own.length; i++) if (own[i] === p.o) bounds = unionBounds(bounds, provB[i] || (provB[i] = path.bounds(feats[i])));
+      for (const i of t2.groups[0].prov) bounds = unionBounds(bounds, provB[i] || (provB[i] = path.bounds(feats[i])));
     } else Object.assign(p, { name: null, km2: 0, pop: 0, popThen: 0 });
     p.ref = ref;
   }
@@ -754,7 +806,7 @@ function renderCompare() {
     <div class="cgrid">${cmpCard(a, 'a')}${cmpCard(b, 'b')}</div>`;
   if (oa && ob) {
     let shared = 0;
-    for (const i of oa.held) if (ob.held.has(i)) shared += units.km2[i];
+    for (const [i, x] of oa.got) if (ob.got.has(i)) shared += Math.min(x, ob.got.get(i)) * units.km2[i];
     const ovl = shared > 0.01 * Math.min(oa.km2, ob.km2)
       ? `They overlap on about ${fmtNum(shared, ' km²')}: ${Math.round(100 * shared / oa.km2)}% of ${esc(a.title)}'s land and ${Math.round(100 * shared / ob.km2)}% of ${esc(b.title)}'s.` : '';
     html += `<p class="note cnote">Both maps are drawn at the same scale.${ovl ? ' ' + ovl : ''}</p>`;
