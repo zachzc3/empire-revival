@@ -220,3 +220,6 @@ main[hidden], .cmp[hidden] { display: none; }
 #timeline[hidden] { display: none; }
 .timeline { margin-bottom: 28px; }
 @media (max-width: 860px) { .tl-ctrl { flex-wrap: wrap; } .tl-now-label { min-width: 0; width: 100%; } .seg { margin-left: 0; } }
+
+/* iPhones zoom the page when a field under 16px gets focus */
+@media(pointer:coarse){input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit]),select,textarea{font-size:16px!important}}
