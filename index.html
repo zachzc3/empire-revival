@@ -6,8 +6,8 @@
 <title>Empire Revival</title>
 <meta name="description" content="Bring back a state from the past and see what its territory adds up to today: population, GDP, religion and military power, from real-world data.">
 <link rel="stylesheet" href="style.css">
-<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
-<script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
+<script src="vendor/d3.min.js"></script>
+<script src="vendor/topojson-client.min.js"></script>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%232340c4'/><text x='16' y='22.5' font-family='Arial,sans-serif' font-size='18' font-weight='800' text-anchor='middle' fill='%23fff'>Er</text></svg>">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Empire Revival">
@@ -17,22 +17,18 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<script defer src="/projects.js" data-project="Er"></script>
+<link rel="stylesheet" href="atlas.css">
 </head>
 <body>
 <header class="top">
-  <div>
-    <a href="https://zachzc3.github.io/" style="display:inline-block;padding:6px 0;font-size:14px;color:inherit;opacity:.8;text-decoration:none;">← All projects</a>
-<h1>Empire Revival</h1>
-    <p class="tag">Bring back a state from the past and see what its land adds up to today, from real-world data.</p>
-  </div>
-  <a class="atlas-link" href="https://zachzc3.github.io/alt-history-atlas/">Alt History Atlas →</a>
+  <a class="brand" href="#home"><svg width="36" height="36" viewBox="-20 -20 40 40" aria-hidden="true"><circle r="15" fill="none" stroke="currentColor"/><path fill="currentColor" d="M0-20 4-4 18 0 4 4 0 20 -4 4 -18 0 -4-4Z"/><path fill="#122b39" d="M0-14 0 0 3-3Z M0 14 0 0 -3 3Z"/></svg>Empire Revival</a>
+  <nav><button id="browse">Explore</button><a href="#rankings">Rankings</a><a href="#build">Build</a><a href="#places">Cities</a><button data-random>Surprise me</button></nav>
 </header>
-
+<div id="discover" hidden></div>
 <div class="layout">
-  <aside class="side">
+  <aside class="side"><button id="dismiss" class="btn">Close ×</button>
     <label class="search">
-      <span>Any state in history</span>
+      <span>Find a state</span>
       <input id="search" type="search" placeholder="Search, e.g. Venice, Prussia, Mali…" autocomplete="off">
     </label>
     <div id="results" class="results" hidden></div>
@@ -40,7 +36,7 @@
       <span>Featured empires</span>
       <span id="featToggleHint" class="feat-toggle-hint">Show (50)</span>
     </button>
-    <h2 class="feat-heading">Featured</h2>
+    <h2 class="feat-heading">Featured empires</h2>
     <div id="featured" class="featured"></div>
   </aside>
 
@@ -55,14 +51,20 @@
         <button id="cmpBtn" class="btn cmp-btn" title="Put this side by side with another empire">⇄ Compare</button>
       </div>
       <p id="desc" class="desc"></p>
-      <p id="credit" class="credit"></p>
-      <div id="groups" class="groups"></div>
+      <div id="summary"></div>
+
     </section>
 
-    <figure class="map-wrap">
+    <figure class="map-wrap" id="viewer">
+      <div class="controls"><div id="groups" class="groups"></div>
+      <select id="layer" aria-label="Map layer"><option value="">Territory</option><option value="density">Population density</option><option value="gdp">GDP per person</option><option value="terrain">Terrain</option><option value="rel">Religion</option></select>
+      <label><input type="checkbox" id="borders" checked> Borders</label>
+      <label><input type="checkbox" id="markers" checked> Cities</label>
+      <button class="btn" id="full" aria-label="Toggle fullscreen">⛶</button></div>
+      <div id="legend"></div>
       <svg id="map" role="img" aria-label="Map of the territory"></svg>
-      <figcaption id="mapnote" class="note"></figcaption>
-    </figure>
+      <div id="readout"></div><figcaption id="mapnote" class="note"></figcaption>
+    </figure><p id="credit" class="credit"></p>
 
     <section id="timeline" class="timeline" hidden>
       <div class="tl-head">
@@ -80,7 +82,7 @@
       </div>
     </section>
 
-    <section>
+    <nav id="tabs"></nav><section>
       <h3>If it existed today</h3>
       <div id="today" class="tiles"></div>
     </section>
@@ -115,6 +117,7 @@
         <li><b>Nuclear warheads</b> go with a country's capital: the territory gets an arsenal if it holds that country's capital today.</li>
         <li><b>Power score</b>: the territory's average share of the world's population, GDP (PPP), military spending, armed forces and energy use, in the spirit of the Correlates of War index of national capability. Ranks compare with the real countries of today.</li>
         <li><b>Back then</b>: population is each modern country's historical estimate (HYDE / Gapminder / UN) times the share of it the territory covers. GDP multiplies that by Maddison Project GDP per person in 2011 dollars; before a country's first Maddison figure, the world figure is used, adjusted for how far ahead the country was later. Treat anything before 1800 as a broad guess.</li>
+        <li><b>Map layers</b> show country averages within the selected borders. Population density uses province counts and areas. GDP per person uses constant 2015 US dollars. City locations and physical regions come from Natural Earth. Terrain regions are illustrative and may overlap. City searches use the featured territories with their default settings.</li>
         <li><b>Sources</b> (via <a href="https://ourworldindata.org">Our World in Data</a>, CC BY 4.0): World Bank, SIPRI, Pew Research Center, Energy Institute, UN, Federation of American Scientists, Maddison Project Database 2023, HYDE. District shapes from geoBoundaries (CC BY 4.0) and, for the UK, the Office for National Statistics (contains public sector information licensed under the Open Government Licence v3.0; contains OS data © Crown copyright and database right 2024). Flags and emblems from Wikimedia Commons (each credited under its image) and flag-icons (MIT).</li>
       </ul>
     </section>
@@ -122,6 +125,10 @@
   <div id="cmp" class="cmp" role="region" aria-label="Compare empires" hidden></div>
 </div>
 <div id="tip" class="tip" hidden></div>
+<footer><a href="https://zachzc3.github.io/">All projects</a> · <a href="https://zachzc3.github.io/alt-history-atlas/">Alt History Atlas ↗</a></footer>
+<nav id="dock"><button data-go="viewer">Map</button><button data-go="tabs">Stats</button><button data-go="cmpBtn">Compare</button><a href="#rankings">Ranks</a><button data-go="browse">Search</button></nav>
+<dialog id="share"><form method="dialog"><button class="btn">Close ×</button></form><h2>Share this view</h2><input readonly aria-label="Share link"><button class="btn" id="copy">Copy link</button> <button class="btn" id="save">Save PNG</button></dialog>
+<script src="atlas.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -57,6 +57,8 @@ async function init() {
   feats = topojson.feature(topo, provObj).features;
   P = provObj.geometries.map(g => g.properties);
   N = atlas.nations;
+  [extras,continents] = await Promise.all(['data/extras.json','data/continents.json'].map(get));
+  initAtlas();
   buildSearch();
   renderFeatured();
   window.addEventListener('hashchange', () => route());
@@ -169,13 +171,13 @@ function compute(t) {
     if (c.rel) for (const r in c.rel) o.rel[r] = (o.rel[r] || 0) + c.rel[r] / 100 * people;
     if (yi >= 0 && c.popThen) { const pt = p * c.popThen[yi]; o.popThen += pt; o.gdpThen += pt * c.gdppcThen[yi]; }
     const total = countryPeople(c.code);
-    o.countries.push({ name: c.name, code: c.code, people, share: total ? p / total : 1 });
+    o.countries.push({ gdp:p*(c.gdp||0), name: c.name, code: c.code, people, share: total ? p / total : 1 });
   }
   // merge Natural Earth parts of one country (e.g. Kazakhstan and Baikonur)
   const byCode = new Map();
   for (const x of o.countries) {
     const y = byCode.get(x.code);
-    if (y) { y.people += x.people; y.share += x.share; } else byCode.set(x.code, { ...x });
+    if (y) { y.gdp += x.gdp; y.people += x.people; y.share += x.share; } else byCode.set(x.code, { ...x });
   }
   o.countries = [...byCode.values()].sort((a, b) => b.people - a.people);
   o.life = o.lifeW ? o.life / o.lifeW : null;
@@ -244,6 +246,7 @@ function renderCountriesList(list, expanded, limit, btnAttr) {
 }
 function render() {
   const t = cur;
+  theme(t);
   document.title = `${t.title} (${t.when}) · Empire Revival`;
   $('title').textContent = t.title;
   $('when').textContent = t.when;
@@ -287,6 +290,7 @@ function render() {
   const relTotal = rel.reduce((s, [, v]) => s + v, 0) || 1;
   $('religion').innerHTML = rel.map(([k, v]) => bar(RELIGION[k] || k, v / relTotal, `${(100 * v / relTotal).toFixed(1)}%`, `${fmtNum(v)} people`)).join('');
 
+  overview(t, o, rel, relTotal);
   lastCountries = o.countries;
   $('countries').innerHTML = renderCountriesList(o.countries, countriesExpanded, 12, 'data-act="more-countries"');
 
@@ -306,6 +310,7 @@ function drawMap(t, o) {
   lastO = o;
   const svg = d3.select('#map');
   setFrame(svg, unionBounds(drawTerritory(svg, t, k => SERIES[k % 3]), t.frame));
+  decorateMap(svg, o, t);
   const precise = $('map').dataset.precise;
   $('mapnote').textContent = (t.gone ? `Not on the ${t.when} map. ` : '') + (LOOSE.has(t.title) ? 'This is the atlas\'s loose label for several states or peoples, not one country. ' : '') + (precise === 'own' && t.groups[0].cov.by === 'm'
     ? (t.tok === SONGHAI_1600 ? 'After Morocco took the empire in 1591 only Dendi, in the south, held out. ' : '')
@@ -560,7 +565,7 @@ function buildSearch() {
     const hits = index.filter(x => x.low.includes(q))
       .sort((a, b) => (b.low.startsWith(q) - a.low.startsWith(q)) || a.name.localeCompare(b.name) || a.year - b.year).slice(0, 60);
     box.hidden = false;
-    box.innerHTML = hits.length ? hits.map(x => `<button data-h="atlas/${atlas.snapshots[x.si].key}/${x.o}"><span>${esc(x.name)}</span><span class="yr">${esc(yearLabel(x.year))}</span></button>`).join('')
+    box.innerHTML = hits.length ? hits.map(x => `<button data-h="${x.id || `atlas/${atlas.snapshots[x.si].key}/${x.o}`}"><span>${esc(x.name)}</span><span class="yr">${esc(yearLabel(x.year))}</span></button>`).join('')
       : '<div class="empty">No state by that name in the atlas.</div>';
   };
   $('results').onclick = e => {
@@ -589,12 +594,15 @@ function fromToken(tok) {
     if (si < 0 || !N[+m[2] - 1]) return null;
     return { ...fromAtlas(si, +m[2], true), tok };
   }
+  if (tok.startsWith("custom-")) return customState(tok);
   const p = presets.find(x => x.id === tok);
   return p ? { ...fromPreset(p), tok: p.id } : null;
 }
 function route(stay) {
-  const h = decodeURIComponent(location.hash.slice(1));
+  const h = location.hash.slice(1).split('?')[0];
+  if (!stay) selectedTab='Overview';
   if (!stay && tlTimer) stopPlay();
+  if (showPage(h)) return;
   const c = /^compare\/([^/]*)\/?([^/]*)$/.exec(h);
   $('main').hidden = !!c; $('cmp').hidden = !c;
   if (c) {
@@ -602,6 +610,7 @@ function route(stay) {
     const A = keep(c[1]), B = keep(c[2]);
     cmp = { a: A, b: B, slot: cmp && cmp.slot && (cmp.slot === 'a' || !A) ? (A ? cmp.slot : 'a') : (A ? 'b' : 'a') };
     if (!A && B) cmp.slot = 'a';
+    restoreGroups([A,B]);
     renderCompare();
     window.scrollTo(0, 0);
     return;
@@ -611,6 +620,7 @@ function route(stay) {
   const next = (m && fromToken(`atlas.${m[1]}.${m[2]}`)) || fromToken(h) || fromToken(presets[0].id);
   if (!cur || next.tok !== cur.tok) countriesExpanded = false;
   cur = next;
+  restoreGroups([cur]);
   render();
   if (h && !stay) window.scrollTo(0, 0);
 }
@@ -663,6 +673,7 @@ function lineageFor(t) {
     let best = 0;
     for (const [o, n] of c) if (n > best) { best = n; name = N[o - 1].name; }
   }
+  if (t.coverage || extras.rome.some(r => r.id === t.id)) name = 'Roman Empire';
   if (!name) return null;
   const names = LINEAGES.find(l => l.includes(name)) || [name];
   const key = names.join('|');
@@ -694,6 +705,14 @@ function lineageFor(t) {
     } else Object.assign(p, { name: null, km2: 0, pop: 0, popThen: 0 });
     p.ref = ref;
   }
+  if (names.includes('Roman Empire')) {
+    for (const r of extras.rome) {
+      const t2 = fromToken(r.id), o2 = compute(t2);
+      span.push({ key:r.id, tok:r.id, year:r.year, o:true, name:r.title, km2:o2.km2, pop:o2.pop, popThen:null });
+      for (const i of t2.groups[0].prov) bounds = unionBounds(bounds, path.bounds(feats[i]));
+    }
+    span.sort((a,b) => a.year-b.year);
+  }
   const line = { key, names, pts: span, bounds };
   lineCache.set(key, line);
   return line;
@@ -715,7 +734,7 @@ function renderTimeline(line, t) {
   const featured = !(t.tok || '').startsWith('atlas.');
   const present = pts.filter(p => p.o).length;
   $('tlSpan').textContent = `${present} maps, ${yearLabel(pts[0].year)} to ${yearLabel(pts[pts.length - 1].year)}` +
-    (line.names.length > 1 ? ` · followed through ${line.names.filter(n => pts.some(p => p.name === n)).length} names` : '');
+    (line.names.length > 1 ? ` · followed through ${line.names.filter(n => pts.some(p => p.name === n)).length} names` : '') + (tlMetric==='popThen' && pts.some(q=>q.popThen==null) ? ' · Gaps indicate missing estimates' : '');
   const sl = $('tlSlider');
   sl.max = pts.length - 1; sl.value = at;
   const p = pts[at];
@@ -723,32 +742,32 @@ function renderTimeline(line, t) {
     `<b>${esc(yearLabel(p.year))}</b> · ${p.o ? esc(p.name) : 'not on the map'}`;
   document.querySelectorAll('#tlMetric button').forEach(b => b.classList.toggle('on', b.dataset.m === tlMetric));
   // chart: one series, evenly spaced like the slider's steps
-  const svg = d3.select('#tlChart'), Wc = 960, Hc = 150, ml = 64, mr = 12, mt = 10, mb = 24;
+  const svg = d3.select('#tlChart'), Wc = 960, Hc = 150, ml = 64, mr = 36, mt = 10, mb = 24;
   svg.attr('viewBox', `0 0 ${Wc} ${Hc}`).selectAll('*').remove();
-  const vals = pts.map(q => q[tlMetric] || 0), max = d3.max(vals) || 1;
+  const vals = pts.map(q => q[tlMetric]), max = d3.max(vals) || 1;
   const x = i => ml + (pts.length === 1 ? 0 : i * (Wc - ml - mr) / (pts.length - 1));
   const y = d3.scaleLinear().domain([0, max]).nice(3).range([Hc - mb, mt]);
   y.ticks(3).forEach(v => {
     svg.append('line').attr('class', 'grid').attr('x1', ml).attr('x2', Wc - mr).attr('y1', y(v)).attr('y2', y(v));
     svg.append('text').attr('class', 'ax').attr('x', ml - 8).attr('y', y(v) + 4).attr('text-anchor', 'end').text(v ? fmtNum(v).replace(' million', 'M').replace(' billion', 'B') : '0');
   });
-  const step = Math.ceil(pts.length / 8);
-  pts.forEach((q, i) => { if (i % step === 0 || i === pts.length - 1) svg.append('text').attr('class', 'ax').attr('x', x(i)).attr('y', Hc - 6).attr('text-anchor', 'middle').text(yearLabel(q.year)); });
-  svg.append('path').attr('class', 'tl-area').attr('d', d3.area().x((d, i) => x(i)).y0(y(0)).y1(d => y(d))(vals));
-  svg.append('path').attr('class', 'tl-line').attr('d', d3.line().x((d, i) => x(i)).y(d => y(d))(vals));
+  const step = Math.ceil(pts.length / (innerWidth<600?4:8));
+  pts.forEach((q, i) => { if ((i % step === 0 && i <= pts.length-1-step) || i === pts.length - 1) svg.append('text').attr('class', 'ax').attr('x', x(i)).attr('y', Hc - 6).attr('text-anchor', 'middle').text(yearLabel(q.year)); });
+  svg.append('path').attr('class', 'tl-area').attr('d', d3.area().defined(v=>v!=null).x((d, i) => x(i)).y0(y(0)).y1(d => y(d))(vals));
+  svg.append('path').attr('class', 'tl-line').attr('d', d3.line().defined(v=>v!=null).x((d, i) => x(i)).y(d => y(d))(vals));
   svg.append('line').attr('class', 'tl-now').attr('x1', x(at)).attr('x2', x(at)).attr('y1', mt).attr('y2', Hc - mb);
   pts.forEach((q, i) => {
-    svg.append('circle').attr('class', 'tl-dot' + (i === at ? ' cur' : '') + (q.o ? '' : ' gone')).attr('cx', x(i)).attr('cy', y(vals[i])).attr('r', i === at ? 6 : 4);
+    if(vals[i]!=null) svg.append('circle').attr('class', 'tl-dot' + (i === at ? ' cur' : '') + (q.o ? '' : ' gone')).attr('cx', x(i)).attr('cy', y(vals[i])).attr('r', i === at ? 6 : 4);
     const w = (Wc - ml - mr) / Math.max(1, pts.length - 1);
     svg.append('rect').attr('class', 'hit').attr('x', x(i) - w / 2).attr('y', 0).attr('width', w).attr('height', Hc).attr('data-i', i)
-      .attr('data-tip', `${yearLabel(q.year)} · ${q.o ? q.name + ': ' + TL_METRIC[tlMetric][1](vals[i]) : 'not on the map'}`);
+      .attr('data-tip', `${yearLabel(q.year)} · ${q.o ? q.name + ': ' + (vals[i]==null ? 'unavailable' : TL_METRIC[tlMetric][1](vals[i])) : 'not on the map'}`);
   });
 }
 function tlGo(i) {
   const line = lineageFor(cur);
   if (!line) return;
   const p = line.pts[Math.max(0, Math.min(line.pts.length - 1, i))];
-  history.replaceState(null, '', `#atlas/${p.key}/${p.o || p.ref}`);
+  history.replaceState(null, '', p.tok ? "#"+p.tok : `#atlas/${p.key}/${p.o || p.ref}`);
   route(true);
 }
 function stopPlay() { clearInterval(tlTimer); tlTimer = null; $('tlPlay').textContent = '▶ Play'; }
@@ -854,12 +873,14 @@ function renderCompare() {
     const list = (o, side) => `<div class="bars side-${side}">${renderCountriesList(o.countries, cmpCountriesExpanded[side], 8, `data-act="more-cmp" data-side="${side}"`)}</div>`;
     html += `<section><h3>Modern countries they cover</h3><div class="two">${list(oa, 'a')}${list(ob, 'b')}</div></section>`;
   }
-  $('cmp').innerHTML = html;
+  $('cmp').innerHTML = html + suggestions();
+  addShare($('cmp').querySelector('.cbar'));
   // maps, both at the scale of the larger territory
   const sides = [['a', a], ['b', b]].filter(([, t]) => t).map(([s, t]) => {
     const svg = d3.select(`#cmp .ccard[data-side="${s}"] .cmap`);
     return [svg, drawTerritory(svg, t, () => SIDE[s])];
   });
+  if (sides.length === 2) overlapMap(sides);
   const widest = Math.max(0, ...sides.map(([svg, bd]) => setFrame(svg, bd)));
   if (sides.length === 2) sides.forEach(([svg, bd]) => setFrame(svg, bd, widest));
   document.querySelectorAll('.featured button').forEach(x => x.classList.remove('active'));
@@ -870,7 +891,7 @@ function crow(label, va, vb, fmt, rankKey, noRatio) {
   const both = ok(va) && ok(vb) && va + vb > 0;
   const win = both && va !== vb ? (va > vb ? 'a' : 'b') : '';
   const ratio = win ? Math.max(va, vb) / Math.max(Math.min(va, vb), 1e-12) : 0;
-  const rtxt = !win || noRatio ? '' : Math.min(va, vb) <= 0 ? '' : ratio >= 1.05 ? `×${ratio.toFixed(ratio >= 10 ? 0 : 1)}` : 'about even';
+  const rtxt = !win || noRatio ? '' : Math.min(va, vb) <= 0 ? '' : ratio >= 1.05 ? (ratio<10 ? '+'+Math.round((ratio-1)*100)+'%' : '×'+ratio.toFixed(0)) : 'about even';
   const rk = (v) => (rankKey && ok(v) && v > 0 ? `<small>${ord(rank(rankKey, v))} today</small>` : '');
   const fa = both ? va / (va + vb) : 0.5;
   return `<div class="crow">
@@ -899,7 +920,7 @@ document.addEventListener('keydown', e => {
     const tag = document.activeElement && document.activeElement.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
     e.preventDefault();
-    $('search').focus();
+    openSearch();
   } else if (e.key === 'Escape' && !$('results').hidden) {
     $('results').hidden = true;
     $('search').blur();
