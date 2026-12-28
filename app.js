@@ -96,7 +96,7 @@ function fromAtlas(si, nation, deps) {
   const gone = !own && !groups[0].prov.length && !groups[0].plus.length;
   return { title: name, when: yearLabel(s.year), year: s.year, snap: s.key, groups, flag, gone,
     desc: gone ? `${name} is not on the ${yearLabel(s.year)} map: its land was held by other states.`
-      : `${name} as it stood on the ${yearLabel(s.year)} map of the Alt History Atlas${s.label ? ` (${s.label})` : ''}.` };
+      : `${name} as it stood on the ${yearLabel(s.year)} map of the Alt History Atlas${s.label ? ` (${s.label})` : ''}.${offDate(name, s.year)}` };
 }
 function fromPreset(p) {
   const s = p.snap && atlas.snapshots.find(x => x.key === p.snap);
@@ -314,7 +314,9 @@ function drawMap(t, o) {
   const precise = $('map').dataset.precise;
   $('mapnote').textContent = (t.gone ? `Not on the ${t.when} map. ` : '') + (LOOSE.has(t.title) ? 'This is the atlas\'s loose label for several states or peoples, not one country. ' : '') + (precise === 'own' && t.groups[0].cov.by === 'm'
     ? (t.tok === SONGHAI_1600 ? 'After Morocco took the empire in 1591 only Dendi, in the south, held out. ' : '')
-      + 'No good map of its borders was found, so this outline is a rough estimate, put together by hand from modern provinces and districts.'
+      + 'The border datasets checked (Cliopatria and OpenHistoricalMap) have no reliable outline for this map, so this one is a rough estimate, put together by hand from modern provinces and districts.'
+    : precise === 'own' && t.groups[0].cov.by === 'o'
+    ? `Borders from OpenHistoricalMap${t.groups[0].cov.s ? ', based on ' + t.groups[0].cov.s : ''}, fitted to today's coastline.${t.groups[0].cov.y ? ` They show it around ${t.groups[0].cov.y}, the closest found to ${t.when}.` : ''} Before modern surveys every border is a best estimate. Where they cut a province, the figures count the part inside.`
     : precise === 'own' && t.groups[0].cov.by === 'x'
     ? 'Drawn from today\'s coastlines and borders, which match the land it held.'
     : precise === 'own' && t.id !== 'texas'
@@ -483,6 +485,51 @@ function needShape(file) {   // { t, geo }, null while loading, false if it cann
     shapeData[file] = { t: j, geo: new Map(j.objects.s.geometries.map(g => [g.properties.i, g])) };
   }).catch(() => { shapeData[file] = { failed: true }; }).then(redrawMaps);
   return null;
+}
+// states the atlas shows before they existed or after they fell: [first map, last map, what a visitor should know]
+const OFF_DATE = {
+  'Ahmadnagar': [[1648, 1648, 'the Mughals had already annexed it in 1636']],
+  'Arakan': [[1800, 1815, 'Burma had already conquered it in 1785']],
+  'Benin': [[1900, 1900, 'Britain had already conquered it in 1897']],
+  'Bulgar Khanate': [[1066, 1066, 'the First Bulgarian Empire had already fallen to Byzantium in 1018']],
+  'Ceylon (Dutch)': [[1800, 1800, 'Britain had already taken it in 1796']],
+  'Dahomey': [[1900, 1900, 'France had already conquered it by 1894']],
+  'Dutch Brazil': [[1700, 1700, 'Portugal had already retaken it in 1654']],
+  'Dutch Formosa': [[1700, 1700, 'the Dutch had already lost it in 1662, and Qing China took it in 1683']],
+  'First Samori Empire': [[1900, 1900, 'France had already ended it by capturing Samori in 1898']],
+  'Franche-Comté': [[1700, 1700, 'it had already passed from Spain to France in 1678']],
+  'Funj': [[1492, 1500, 'the sultanate was founded only in 1504']],
+  'Golconda': [[1783, 1783, 'the Mughals had already conquered it in 1687']],
+  'Golkonda': [[1492, 1500, 'it broke away as a sultanate only in 1518']],
+  'Harer (Egypt)': [[1861, 1870, 'Egypt took it only in 1875'], [1900, 1900, 'Egypt had already left by 1885, and Ethiopia took it in 1887']],
+  'Hong Kong': [[1648, 1836, 'it was part of China, and became a territory of its own only under Britain in 1841']],
+  'Huari Empire': [[1066, 1066, 'it had already faded by about 1000']],
+  'Imerina': [[1900, 1900, 'France had already abolished the monarchy in 1897']],
+  'Jin Empire': [[500, 500, 'it had already fallen in 420']],
+  'Kingdom of Hawaii': [[1900, 1900, 'the monarchy had already been overthrown in 1893, and the United States annexed the islands in 1898']],
+  'Kingdom of Sukhotai': [[1066, 1066, 'it was founded only in 1238']],
+  'Kong': [[1900, 1900, 'Samori had already destroyed it by 1898']],
+  'Malacca': [[1530, 1600, 'the sultanate had already fallen to Portugal in 1511']],
+  'Merina Kingdom': [[1066, 1492, 'it was founded only around 1540']],
+  'Mirambo Unyanyembe Ukimbu': [[1900, 1900, 'Mirambo died in 1884 and his state had already broken up']],
+  'Ndebele': [[1900, 1900, 'the British South Africa Company had already conquered it in 1893-94']],
+  'New Amsterdam': [[1700, 1700, 'England had already taken it in 1664']],
+  'Opobo': [[1861, 1861, 'it was founded only in 1870']],
+  'Post-Ming Warlords': [[1700, 1700, 'Qing China had already defeated the last of them in 1681']],
+  'Quebec': [[1800, 1800, 'it had already been split into Upper and Lower Canada in 1791']],
+  'Rabih az-Zubayr': [[1861, 1878, 'he began his own conquests only in 1879']],
+  'Second Samori Empire': [[1900, 1900, 'France had already ended it by capturing Samori in 1898']],
+  'Tukular Caliphate': [[1900, 1900, 'France had already conquered it by 1893']],
+  'Vijayanagara': [[1648, 1648, 'it had already collapsed in 1646']],
+  'Wadai': [[1530, 1600, 'the sultanate took shape only in the 1600s']],
+  'Wari': [[1492, 1492, 'the Wari state had already ended by about 1000']],
+  'Wassoulou Empire': [[1861, 1870, 'Samori founded it only in 1878']],
+  'Yeke': [[1900, 1900, 'it had already lost its independence when its king, Msiri, was killed in 1891']],
+  'Zulu': [[1783, 1815, 'it was still a small chiefdom, and became a kingdom under Shaka only in 1816']],
+};
+function offDate(name, year) {
+  const hit = (OFF_DATE[name] || []).find(r => r[0] <= year && year <= r[1]);
+  return hit ? ` The atlas's date is off here: ${hit[2]}.` : '';
 }
 const LOOSE = new Set(['Hindu kingdoms', 'Hindu states', 'minor Hindu kingdoms', 'minor Hindu and Buddhist states', 'Malaysian Islamic states', 'Islamic states', 'Islamic and Hindu states', 'Islamic city-states',
   'Mesoamerican city-states and chiefdoms', 'Andean states and chiefdoms', 'Aymara kingdoms', 'Rajput Clans and Small States', 'Rift Valley States', 'Somalia', 'Malay', 'Malaya', 'Arabia', 'Turan', 'central Asian khanates',
@@ -721,7 +768,7 @@ let tlMetric = 'km2', tlTimer = null;
 const TL_METRIC = { km2: ['Land', v => fmtNum(v, ' km²')], popThen: ['People then', fmtNum], pop: ['People today', v => fmtNum(v)] };
 function tlIndex(line, t) {
   const m = /^atlas\.([^.]+)\./.exec(t.tok || '');
-  if (m) return line.pts.findIndex(p => p.key === m[1]);
+  if (m) { const i = line.pts.findIndex(p => p.key === m[1]); if (i >= 0) return i; }   // a map outside its span: the nearest one
   if (t.snap) { const i = line.pts.findIndex(p => p.key === t.snap); if (i >= 0) return i; }
   let best = 0;   // built from modern provinces: the nearest map in time
   line.pts.forEach((p, i) => { if (Math.abs(p.year - t.year) < Math.abs(line.pts[best].year - t.year)) best = i; });

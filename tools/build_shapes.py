@@ -23,6 +23,7 @@ from shapely.ops import unary_union
 from shapely.strtree import STRtree
 import topojson as tp
 from shape_defs import presets_defs, map_defs
+from shape_ohm import find as ohm_find
 from shape_rest import EXACT
 
 ATLAS = sys.argv[1]
@@ -407,7 +408,12 @@ def do_map(key):
         if year and name != 'Kievan Rus' and abs(year - snaps[key]['year']) > 20:   # borders borrowed from another time: the page says which
             rows[i]['y'] = year
         if callable(who):   # built from modern units: 'x' where that is exact (islands and the like), 'm' where it is a rough guess
-            rows[i]['by'] = 'x' if name in EXACT else 'm'
+            o = ohm_find(name, snaps[key]['year'])
+            rows[i]['by'] = 'o' if o else 'x' if name in EXACT else 'm'   # 'o': OpenHistoricalMap, s = what it is based on
+            if o and o[1]:
+                rows[i]['y'] = o[1]
+            if o and o[2]:
+                rows[i]['s'] = o[2]
     write('map-' + key, shapes)
     return key, rows, f'{len(rows)} states'
 

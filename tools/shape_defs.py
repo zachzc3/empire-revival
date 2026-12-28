@@ -2,6 +2,7 @@
 before(empire, layer) is the empire as the atlas has it; on_map(key, states…) is the atlas map's own drawing.
 Each empire is a function giving its layers: (name, land, Cliopatria year used to square the coast, or None)."""
 import re
+from shape_ohm import find as ohm_find, shape as ohm_shape
 from shape_rest import FOUND, built
 from shapely.geometry import Polygon
 
@@ -299,6 +300,8 @@ def map_defs(env):
         for name in held:   # the rest: see shape_rest.py
             if name in done:
                 continue
+            if ohm_find(name, year):
+                rows.append((name, None, lambda rel=ohm_find(name, year)[0]: ohm_shape(rel))); continue
             for a, z, y, who, clip in FOUND.get(name, []):
                 if a <= year <= z:
                     y = env['nearest'](y or year, who)
