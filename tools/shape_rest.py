@@ -131,15 +131,20 @@ TRIM = {
     'Holy Roman Empire': [(1279, 1600, ['Poland', 'Hungary', 'Imperial Hungary', 'Denmark', 'France', 'Venice', 'Papal States']),
                           (1648, 1715, ['France', 'Venice', 'Papal States', 'Swiss Confederation', 'Republic of the Seven Zenden'])],
     'Western Roman Empire': [(500, 500, ['Armorica'])],
+    # Telangana was Bahmani, and the coast from the Krishna south to Udayagiri was the Gajapatis' until 1514 (The Suryavamsi Gajapatis of Orissa, ch. 5, on wisdomlib.org)
+    'Golkonda': [(1492, 1492, ['Berar', 'Gondwana'])],
+    'Vijayanagara': [(1492, 1500, ['Golkonda', lambda e: e['districts']('IND', 'Andhra Pradesh', 'Krishna', 'West Godavari', 'East Godavari', 'Guntur', 'Prakasam')
+                                   .union(e['districts']('IND', 'Andhra Pradesh', 'Sri Potti Sriramulu Nellore').intersection(e['Polygon']([(79, 14.5), (81, 14.5), (81, 16), (79, 16)]))).union(e['Polygon']([(80, 16.8), (83, 16.8), (83, 19.5), (80, 19.5)]))]),
+                     (1648, 1648, ['Golkonda'])],
     # rough estimates give way to better outlines
     'Armorica': [(500, 500, ['Franks'])], 'Picts': [(800, 800, ['Scots'])], 'Welsh': [(800, 800, ['Mercia'])], 'Basques': [(500, 500, ['Visigoths'])], 'Scotland': [(1066, 1066, ['Norway'])],
     'England and Ireland': [(1600, 1600, ['Scotland'])], 'Habsburg Netherlands': [(1530, 1600, ['France'])], 'Lombardy': [(1783, 1836, ['Kingdom of Sardinia'])], 'Swabia': [(1800, 1800, ['Baden'])],
     'Buganda': [(1815, 1836, ['Nkore'])], 'Bunyoro': [(1900, 1900, ['Buganda'])], 'Bagirmi': [(*ALL, ['Wadai'])], 'First Samori Empire': [(*ALL, ['Tukular Caliphate'])], 'Dahomey': [(1861, 1900, ['Cotonou'])],
     'Ivory Coast': [(1861, 1880, ['Asante'])], 'Senegal': [(1530, 1530, ['Songhai'])], 'Senegal (FR)': [(1861, 1880, ['Futa Toro'])], 'Xhosa': [(*ALL, ['Cape Colony'])], 'Ibadan': [(*ALL, ['Sokoto Caliphate'])],
     'Blemmyes': [(500, 500, ['Makkura'])], 'Beylik of Constantine': [(*ALL, ['Algeria (France)'])], 'Emirate of Abdelkader': [(*ALL, ['Algeria (France)'])],
-    'Hadramaut': [(1530, 1700, ['Ottoman Empire', 'Mahra'])], 'Oman': [(1530, 1530, ['Portugal'])], 'Artsakh': [(1066, 1066, ['Shirvan'])],
-    'Nogai Horde': [(1600, 1600, ['Tsardom of Muscovy'])], 'Mongols': [(1066, 1066, ['Liao'])], 'Shan states': [(1600, 1648, ['Ming Chinese Empire', 'Post-Ming Warlords'])], 'Mon state': [(*ALL, ['Pyu state'])],
-    'Vijayanagara': [(1648, 1648, ['Golkonda'])], 'Klachuris': [(1066, 1066, ['Western Chalukyas', 'Chandellas'])], 'Rajputs': [(1800, 1800, ['Maratha Confederacy', 'Afghanistan'])],
+    'Hadramaut': [(1530, 1700, ['Ottoman Empire', 'Mahra'])], 'Oman': [(1530, 1530, ['Portugal'])], 'Shirvan': [(1066, 1066, ['Arran', 'Artsakh'])],   # the Kura was the border: Arran on its right bank, Shirvan on its left
+    'Quazaq Khanate': [(1600, 1600, ['Nogai Horde'])], 'Mongols': [(1066, 1066, ['Liao'])], 'Shan states': [(1600, 1648, ['Ming Chinese Empire', 'Post-Ming Warlords'])], 'Mon state': [(*ALL, ['Pyu state'])],
+    'Klachuris': [(1066, 1066, ['Western Chalukyas', 'Chandellas'])], 'Rajputs': [(1800, 1800, ['Maratha Confederacy', 'Afghanistan'])],
     'Sindh': [(1836, 1836, ['Sikh Empire'])], 'Malabar': [(1783, 1783, ['Mysore'])],
     'Quebec': [(*ALL, ['Acadian Peninsula (UK)'])], 'Mixtec Empire': [(1500, 1500, ['Aztec Empire'])],
     "Ben 'Zaa/Binnizá/Mén Diiste/Bene Xhon (Zapoteco)": [(1492, 1492, ['Mexihcah (Triple Alliance)'])],
@@ -404,7 +409,7 @@ def built(env):
                      ("Rus' Khaganate", 'RUS', ['Leningrad', 'City of St. Petersburg', 'Novgorod']), ('Tashir', 'ARM', ['Lori', 'Tavush']), ('Emirate of Tiflis', 'GEO', ['Tbilisi']),
                      ('Syunik', 'ARM', ['Syunik', 'Vayots Dzor']), ('Artsakh', 'AZE', ['Kəlbəcər', 'Xocalı', 'Xocavənd', 'Şuşa', 'Stepanakert', 'Tərtər', 'Ağdam']), ('Goghtn', 'AZE', ['Ordubad', 'Culfa']),
                      ('Maskat', 'AZE', ['Xaçmaz', 'Qusar', 'Quba', 'Dəvəçi']),
-                     ('Arran', 'AZE', ['Gəncə', 'Goranboy', 'Bərdə', 'Yevlakh', 'Yevlakh Rayon', 'Şəmkir', 'Xanlar', 'Samux', 'Naftalan', 'Ağcabədi', 'Beyləqan', 'Mingəçevir', 'Daşkəsən'])):
+                     ('Arran', 'AZE', ['Gəncə', 'Goranboy', 'Bərdə', 'Yevlakh', 'Yevlakh Rayon', 'Şəmkir', 'Xanlar', 'Samux', 'Naftalan', 'Ağcabədi', 'Beyləqan', 'Mingəçevir', 'Daşkəsən', 'İmişli', 'Saatlı', 'Füzuli'])):
         add(n, (lambda a3=a3, q=q: P(a3, *q),))
     add('Kakheti-Hereti', (lambda: U(P('GEO', 'Kakheti'), P('AZE', 'Balakən', 'Zaqatala', 'Qax', 'Şəki')),))
     add('Lombardy', (1648, 1715, lambda: P('ITA', 'Mantova')))
@@ -429,7 +434,10 @@ def built(env):
     add('minor Hindu and Buddhist states', (0, 1000, isthmus), (1001, 1900, lambda: U(isthmus(), borneo())))
     add('Mongols', (lambda: U(P('MNG', 'Hentiy', 'Dornod', 'Selenge', 'Töv', 'Sühbaatar', 'Ulaanbaatar', 'Darhan-Uul'), D('RUS', (104, 49), (119, 49), (119, 53), (104, 53))),))
     add('Khanate of Sibir', (lambda: P('RUS', "Tyumen'", 'Omsk'),))
-    add('Nogai Horde', (1600, 1600, lambda: P('KAZ', 'Atyrau', 'Aqtöbe')))
+    # Between the Volga and the Yaik, south of the Samara, plus the lower Emba, where the Altyuly branch stayed; the steppe beyond was all but empty
+    # (V. V. Trepavlov, Eastern and northern limits of the Nogai Horde, 2003, pp. 162-165). Moscow counted them as subjects, so its land overlaps.
+    add('Nogai Horde', (1600, 1600, lambda: U(P('KAZ', 'Atyrau', 'West Kazakhstan'), D('RUS', (47.5, 46.9), (46.5, 47.9), (45.2, 48.7), (44.6, 48.7), (44.7, 49), (45.35, 49.2), (45.35, 49.6), (45.9, 49.95), (46.1, 50.6), (46.1, 51.4),
+                                                                                       (46.85, 51.55), (46.95, 51.8), (47.8, 52), (48.25, 52.45), (48.9, 52.8), (49.8, 52.95), (51.2, 52.9), (52, 52.5), (52.4, 51.7), (52, 51), (49.5, 49), (48.8, 46.8)))))
     add('Post-Ming Warlords', (1700, 1700, lambda: P('CHN', 'Yunnan', 'Guizhou', 'Guangxi', 'Guangdong', 'Fujian')))   # the Three Feudatories' provinces
     add('Middag Kingdom', (lambda: P('TWN', 'Taichung City'),))
     add('Dutch Formosa', (lambda: P('TWN', 'Tainan City', 'Chiayi', 'Chiayi City', 'Kaohsiung City', 'Pingtung', 'Yunlin'),))

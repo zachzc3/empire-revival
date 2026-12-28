@@ -1,7 +1,7 @@
 """States drawn from OpenHistoricalMap (https://www.openhistoricalmap.org, CC0) where Cliopatria has nothing usable.
 
 Used only where the outline there cites the map it was traced from, or where it is a well-documented European or colonial border;
-others there are far too big (Lagos, Imerina), a placeholder circle (Rozvi), or today's
+Joppen's Golconda of 1525 reaches a coast it did not hold in 1492-1500; others there are far too big (Lagos, Imerina), a placeholder circle (Rozvi), or today's
 province under an old name (Rajputana, Sind), and are left out: look at an outline before adding it.
 Rows are atlas state: [(first atlas year, last, relation, year to name on the page or None, what it was traced from)].
 Usage: python tools/shape_ohm.py   fetches the relations into tools/cache/ohm.json (not committed).
@@ -20,7 +20,6 @@ OHM = {
     'Baden': [(1783, 1783, 2683539, None, None), (1800, 1800, 2830880, None, None)],
     'Buganda': [(1900, 1900, 2987142, None, 'a 1911 map')],
     'Futa Toro': [(1861, 1900, 2869648, None, 'a map of the Fula jihad states')],
-    'Golkonda': [(1492, 1500, 2847878, 1525, JOPPEN)],
     'Gondwana': [(1492, 1492, 2847880, 1525, JOPPEN)],
     'Great Zimbabwe': [(1279, 1279, 2914617, None, HUFFMAN)],
     'Gujarat': [(1492, 1492, 2847901, 1525, JOPPEN)],
