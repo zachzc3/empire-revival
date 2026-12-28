@@ -23,6 +23,7 @@ from shapely.ops import unary_union
 from shapely.strtree import STRtree
 import topojson as tp
 from shape_defs import presets_defs, map_defs
+from shape_rest import TRIM
 from shape_ohm import find as ohm_find
 from shape_rest import EXACT
 
@@ -414,6 +415,18 @@ def do_map(key):
                 rows[i]['y'] = o[1]
             if o and o[2]:
                 rows[i]['s'] = o[2]
+    year, before = snaps[key]['year'], dict(shapes)
+    for name, trims in TRIM.items():   # land two states claim but only one held
+        i = nations.index(name) + 1
+        for a, z, whose in trims:
+            js = [j for j in (nations.index(n) + 1 for n in whose) if j in before]
+            if i not in before or not a <= year <= z or not js:
+                continue
+            g = polys(shapes[i].difference(unary_union([before[j] for j in js]).buffer(0.002, quad_segs=1)))
+            g = unary_union([q for q in parts(g) if not q.buffer(-0.02, quad_segs=1).is_empty or q.area > 0.98 * min((o.area for o in parts(before[i]) if o.intersects(q)), default=9)])   # no slivers along the cut
+            assert not g.is_empty, (key, name)
+            shapes[i] = g
+            rows[i].update(tally(g))
     write('map-' + key, shapes)
     return key, rows, f'{len(rows)} states'
 

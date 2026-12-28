@@ -25,7 +25,6 @@ FOUND = {
                                (1871, 1900, None, ['Khanate of Khiva'], None)],
     'Turan': [(*ALL, None, ['Emirate of Bukhara', 'Khanate of Khiva', 'Khanate of Kokand'], None)],
     'Bokhara Khanate': [(*ALL, None, ['Emirate of Bukhara'], None)],
-    'Lunda': [(*ALL, None, ['Kingdom of Lunda'], None)],
     'Ottoman Empire': [(1815, 1900, None, ['Ottoman Empire', 'Ottoman Tripolitania'], None)],
     'Mexico': [(*ALL, None, ['Centralist Republic of Mexico', 'Second Federal Republic of Mexico', 'Mexico'], None)],
     'Arabia': [(*ALL, None, ['Emirate of Nejd', 'Emirate of Jabal Shammar'], None)],
@@ -58,7 +57,7 @@ FOUND = {
     'Netherlands': [(1715, 1783, None, ['Dutch Republic'], ('NLD',))], 'Dutch Republic': [(*ALL, None, ['Dutch Republic'], ('NLD',))],
     'Batavian Republic': [(*ALL, None, ['Batavian Republic'], ('NLD',))],
     'Northumbria': [(*ALL, None, ['Kingdom of Northumbria'], None)], 'Wessex': [(*ALL, None, ['Kingdom of Wessex'], None)], 'Kent': [(*ALL, 760, ['Kingdom of Kent'], None)],
-    'Essex': [(*ALL, 660, ['Kingdom of Essex'], None)], 'Scots': [(*ALL, None, ['Dál Riata'], None)], 'Western Roman Empire': [(500, 500, None, ['Brythons'], None)],
+    'Essex': [(*ALL, 660, ['Kingdom of Essex'], None)], 'Western Roman Empire': [(500, 500, None, ['Brythons'], None)],
     'Kingdom of France': [(1066, 1066, 985, ['West Franks'], None)], 'Burgandy': [(*ALL, 1033, ['Kingdom of Arles'], None)], 'Aragón': [(1066, 1066, None, ['Kingdom of Aragon'], None)],
     'Croatia': [(*ALL, None, ['Kingdom of Croatia'], None)], 'Serbia': [(1066, 1066, None, ['Great Principality of Duklja'], None)],
     'Duchy of Benevento': [(*ALL, None, ['Duchy of Benevento'], None)],
@@ -121,6 +120,32 @@ OLD_USA = ('Maine', 'New Hampshire', 'Vermont', 'Massachusetts', 'Rhode Island',
            'West Virginia', 'North Carolina', 'South Carolina', 'Georgia', 'Kentucky', 'Tennessee', 'Ohio', 'Indiana', 'Illinois', 'Michigan', 'Wisconsin', 'Alabama', 'Mississippi')
 PURCHASE = ('Louisiana', 'Arkansas', 'Missouri', 'Iowa', 'Minnesota', 'North Dakota', 'South Dakota', 'Nebraska', 'Kansas', 'Oklahoma', 'Montana')
 
+# Where two states on one map claim the same land and only one can have held it: name: rows of (from, to, the states whose land is taken out of it).
+# Not here: members of the Holy Roman Empire, colonies, vassals, unions and loose labels, which overlap for a reason.
+TRIM = {
+    # drawn with a neighbour's land inside
+    'Viceroyalty of Peru': [(1783, 1815, ['Viceroyalty of New Granada', 'Viceroyalty of the Río de la Plata', 'United Provinces of the Río de la Plata', 'Paraguay'])],
+    'Transvaal': [(*ALL, ['Swaziland'])], 'Natal': [(*ALL, ['Basutoland'])], 'Cape Colony': [(*ALL, ['Basutoland', 'Orange Free State'])],
+    'Kingdom of Brazil': [(1870, 1871, ['Paraguay'])], 'Cambodia': [(1783, 1800, ['Cochin China'])], 'Greece': [(1836, 1836, ['Ionian Islands (UK)'])],
+    'Portuguese Brazil': [(1648, 1648, ['Dutch Brazil'])], 'Prussia': [(1783, 1800, ['Mecklenburg-Strelitz']), (1815, 1861, ['Denmark', 'Holstein', 'Thuringia', 'Saxony', 'Electoral Hesse', 'Hanover', 'Mecklenburg-Schwerin'])],
+    'Holy Roman Empire': [(1279, 1600, ['Poland', 'Hungary', 'Imperial Hungary', 'Denmark', 'France', 'Venice', 'Papal States']),
+                          (1648, 1715, ['France', 'Venice', 'Papal States', 'Swiss Confederation', 'Republic of the Seven Zenden'])],
+    'Western Roman Empire': [(500, 500, ['Armorica'])],
+    # rough estimates give way to better outlines
+    'Armorica': [(500, 500, ['Franks'])], 'Picts': [(800, 800, ['Scots'])], 'Welsh': [(800, 800, ['Mercia'])], 'Basques': [(500, 500, ['Visigoths'])], 'Scotland': [(1066, 1066, ['Norway'])],
+    'England and Ireland': [(1600, 1600, ['Scotland'])], 'Habsburg Netherlands': [(1530, 1600, ['France'])], 'Lombardy': [(1783, 1836, ['Kingdom of Sardinia'])], 'Swabia': [(1800, 1800, ['Baden'])],
+    'Buganda': [(1815, 1836, ['Nkore'])], 'Bunyoro': [(1900, 1900, ['Buganda'])], 'Bagirmi': [(*ALL, ['Wadai'])], 'First Samori Empire': [(*ALL, ['Tukular Caliphate'])], 'Dahomey': [(1861, 1900, ['Cotonou'])],
+    'Ivory Coast': [(1861, 1880, ['Asante'])], 'Senegal': [(1530, 1530, ['Songhai'])], 'Senegal (FR)': [(1861, 1880, ['Futa Toro'])], 'Xhosa': [(*ALL, ['Cape Colony'])], 'Ibadan': [(*ALL, ['Sokoto Caliphate'])],
+    'Blemmyes': [(500, 500, ['Makkura'])], 'Beylik of Constantine': [(*ALL, ['Algeria (France)'])], 'Emirate of Abdelkader': [(*ALL, ['Algeria (France)'])],
+    'Hadramaut': [(1530, 1700, ['Ottoman Empire', 'Mahra'])], 'Oman': [(1530, 1530, ['Portugal'])], 'Artsakh': [(1066, 1066, ['Shirvan'])],
+    'Nogai Horde': [(1600, 1600, ['Tsardom of Muscovy'])], 'Mongols': [(1066, 1066, ['Liao'])], 'Shan states': [(1600, 1648, ['Ming Chinese Empire', 'Post-Ming Warlords'])], 'Mon state': [(*ALL, ['Pyu state'])],
+    'Vijayanagara': [(1648, 1648, ['Golkonda'])], 'Klachuris': [(1066, 1066, ['Western Chalukyas', 'Chandellas'])], 'Rajputs': [(1800, 1800, ['Maratha Confederacy', 'Afghanistan'])],
+    'Sindh': [(1836, 1836, ['Sikh Empire'])], 'Malabar': [(1783, 1783, ['Mysore'])],
+    'Quebec': [(*ALL, ['Acadian Peninsula (UK)'])], 'Mixtec Empire': [(1500, 1500, ['Aztec Empire'])],
+    "Ben 'Zaa/Binnizá/Mén Diiste/Bene Xhon (Zapoteco)": [(1492, 1492, ['Mexihcah (Triple Alliance)'])],
+    'Nahua ( Morelos, Puebla, Tlaxcala, Veracruz, Hidalgo, San Luis Potosi)': [(1492, 1492, ["Ben 'Zaa/Binnizá/Mén Diiste/Bene Xhon (Zapoteco)"])],
+}
+
 
 def built(env):
     """name: rows of (from, to, function giving the shape)."""
@@ -166,7 +191,7 @@ def built(env):
     add('Bunyoro', (lambda: D('UGA', (29.9, .7), (31.2, .5), (32.2, 1.3), (32.2, 2.3), (30.8, 2.4)),))
     add('Nkore', (lambda: D('UGA', (29.9, -1.1), (31.5, -1.05), (31.5, .2), (30, .2)),))
     add('Dahomey', (lambda: P('BEN', 'Zou', 'Atlantique', 'Littoral', 'Kouffo'),))
-    add('Cotonou', (lambda: P('BEN', 'Littoral', 'Atlantique'),))
+    add('Cotonou', (lambda: P('BEN', 'Littoral'),))
     add('Luba', (1800, 1800, lambda: D('COD', (24.2, -8.6), (27.4, -8.2), (28, -6.4), (26, -5.6), (24.2, -6.6))))
     add('Kuba', (lambda: D('COD', (21, -4.2), (22, -4.2), (22, -5.3), (21, -5.3)),))
     add('Yeke', (lambda: D('COD', (25.8, -9), (28.6, -9), (28.6, -11.3), (25.8, -11.3)),))
@@ -203,6 +228,7 @@ def built(env):
     add('First Samori Empire', (lambda: U(samori(), P('GIN', 'Kissidougou', 'Faranah'), P('CIV', 'Denguélé'), D('MLI', (-9, 10), (-6.6, 10), (-6.6, 12.4), (-9, 12.4))),))
     add('Ibadan', (lambda: P('NGA', 'Oyo', 'Osun'),))
     add('Borgu States', (lambda: U(P('BEN', 'Alibori', 'Borgou'), D('NGA', (2.6, 9), (4.5, 9), (4.7, 10.9), (3.5, 11.6), (2.6, 11.3))),))
+    add('Lunda', (lambda: D('COD AGO', (21.3, -11.2), (23.8, -11.2), (23.8, -7.6), (21.3, -7.6)),))   # Cliopatria draws it on top of Kongo, 800 km too far west
     add('Air', (lambda: D('NER', (7.6, 16), (10.5, 16), (10.5, 21), (7.6, 21)).intersection(Polygon([(6, 15), (11, 15), (11, 19.8), (6, 19.8)])),))
     kanem = lambda: P('TCD', 'Kanem', 'Lac', 'Barh El Gazel')
     add('Kanem', (kanem,))
@@ -247,6 +273,7 @@ def built(env):
     add('Irlanda', (ireland,))
     add('Celtic kingdoms', (lambda: U(ireland(), P('GBR', *WALES)),))
     add('Welsh', (lambda: P('GBR', *WALES),))
+    add('Scots', (lambda: U(P('GBR', 'Argyll and Bute'), D('GBR', (-6.3, 56.5), (-5, 56.5), (-5, 57), (-6.3, 57))),))   # Cliopatria's Dál Riata covers all of Scotland by 800
     add('Picts', (lambda: P('GBR', 'Highland', 'Moray', 'Aberdeenshire', 'Aberdeen', 'Angus', 'Perthshire and Kinross', 'Fife', 'Dundee', 'Orkney', 'Shetland Islands'),))
     add('Dumonii', (lambda: P('GBR', 'Devon', 'Cornwall', 'Plymouth', 'Torbay'),))
     add('Navarre', (lambda: P('ESP', 'Navarra'),))
