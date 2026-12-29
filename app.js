@@ -40,15 +40,46 @@ function fixWinding(t, obj) { // simplified rings can flip and fill the globe; t
   }
 }
 
+const CLEAN_COUNTRY = {
+  ATF: 'French Southern Territories',
+  FSM: 'Micronesia',
+  IOT: 'British Indian Ocean Territory',
+  NFK: 'Norfolk Island',
+  PCN: 'Pitcairn Islands',
+  SGS: 'South Georgia and the South Sandwich Islands',
+  UMI: 'U.S. Minor Outlying Islands',
+  WSB: 'Akrotiri Sovereign Base Area',
+};
+const SIDEBAR_NOTE = {
+  roman: 'Augustus',
+  rome117: 'Trajan',
+  rome284: 'Diocletian',
+  rome395: 'Two courts',
+  rome476: 'Fall of West',
+  byzantine: 'Anastasius',
+  rome565: 'Justinian',
+};
+
 async function init() {
   const get = u => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.json(); });
   try {
     [topo, atlas, stats, units, presets, flagIdx] = await Promise.all(
       ['data/provinces.topo.json', 'data/atlas.json', 'data/stats.json', 'data/units.json', 'data/presets.json', 'data/flags/index.json'].map(get));
   } catch (e) {
+    $('discover').innerHTML = '<section><h1>Could not load the data</h1><p>Open this page through a web server (see the README); opening the file directly does not work.</p></section>';
     $('title').textContent = 'Could not load the data';
     $('desc').textContent = 'Open this page through a web server (see the README); opening the file directly does not work.';
     throw e;
+  }
+  for (const [k, c] of Object.entries(stats.countries)) {
+    if (CLEAN_COUNTRY[k]) c.name = CLEAN_COUNTRY[k];
+    else if (CLEAN_COUNTRY[c.code]) c.name = CLEAN_COUNTRY[c.code];
+  }
+  for (const [k, c] of Object.entries(stats.real || {})) {
+    if (CLEAN_COUNTRY[k]) c.name = CLEAN_COUNTRY[k];
+  }
+  for (const p of presets) {
+    if (/^\d+$/.test(p.when) && p.year < 1000) p.when = yearLabel(p.year);
   }
   trueKeys = new Set(await get('data/true/index.json').catch(() => []));
   shapeIdx = await get('data/shapes/index.json').catch(() => shapeIdx);
@@ -278,13 +309,14 @@ function render() {
     tile('Life expectancy', o.life ? o.life.toFixed(1) + ' years' : '–', 'at birth'),
   ].join('');
 
-  $('thenTitle').textContent = `Back then, in ${t.when}`;
+  const isCustom = !t.year || (t.tok || '').startsWith('custom-');
+  $('thenTitle').textContent = isCustom ? 'Back then' : `Back then, in ${t.when}`;
   $('then').innerHTML = o.popThen ? [
     tile('Population', fmtNum(o.popThen), share(o.popThen, o.worldPopThen).replace(' · ', '')),
     tile('GDP', '$' + fmtNum(o.gdpThen), '2011 int. $' + share(o.gdpThen, o.worldGdpThen)),
     tile('GDP per person', '$' + Math.round(o.gdpThen / o.popThen).toLocaleString(), `world: $${stats.worldThen.gdppc[stats.years.indexOf(t.year)].toLocaleString()}`),
     tile('Growth since', `×${(o.pop / o.popThen).toFixed(o.pop / o.popThen >= 10 ? 0 : 1)}`, 'people on the same land today'),
-  ].join('') : '<p class="note">No historical estimate for this year.</p>';
+  ].join('') : `<p class="note">${isCustom ? 'Historical estimates are not available for custom country selections.' : 'No historical estimate for this year.'}</p>`;
 
   const rel = Object.entries(o.rel).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
   const relTotal = rel.reduce((s, [, v]) => s + v, 0) || 1;
@@ -379,9 +411,26 @@ function drawTerritory(svg, t, color) {
     svg.append('g').attr('class', 'groups');
   }
   const on = t.groups.filter(x => x.on);
-  // an outline still on its way: keep what is drawn until it arrives
-  if (on.map(x => x.cov && needShape(x.file)).includes(null)) return svg.node().drawnBounds || null;
   const g = svg.select('g.groups');
+  const tok = t.tok || t.id || t.title;
+  if (svg.node().drawnTok !== tok) {
+    g.selectAll('*').remove();
+    svg.node().drawnBounds = null;
+    svg.node().dataset.precise = '';
+    svg.node().drawnTok = tok;
+  }
+  // an outline still on its way: keep the current territory if unchanged, otherwise frame the new one cleanly while loading
+  if (on.map(x => x.cov && needShape(x.file)).includes(null)) {
+    if (svg.node().drawnBounds) return svg.node().drawnBounds;
+    let pendingBounds = null;
+    if (!provB) provB = [];
+    for (const grp of on) {
+      for (const i of grp.prov || []) {
+        pendingBounds = unionBounds(pendingBounds, provB[i] || (provB[i] = path.bounds(feats[i])));
+      }
+    }
+    return pendingBounds;
+  }
   g.selectAll('*').remove();
   let bounds = null;
   const seen = new Set();
@@ -583,7 +632,8 @@ function renderFeatured() {
     const t = fromPreset(p), era = eraOf(p.year);
     const head = era !== last ? `<div class="era">${era}</div>` : '';
     last = era;
-    return head + `<button data-id="${p.id}">${t.flag ? `<img class="mini" src="${esc(t.flag)}" alt="">` : '<span class="mini blank"></span>'}<span>${esc(p.title)}</span><span class="yr">${esc(p.when)}</span></button>`;
+    const note = SIDEBAR_NOTE[p.id] || '';
+    return head + `<button data-id="${p.id}">${t.flag ? `<img class="mini" src="${esc(t.flag)}" alt="">` : '<span class="mini blank"></span>'}<span class="feat-name"><span>${esc(p.title)}</span>${note ? `<small class="feat-sub">${esc(note)}</small>` : ''}</span><span class="yr">${esc(p.when)}</span></button>`;
   }).join('');
   if ($('featToggleHint')) $('featToggleHint').textContent = `Show (${presets.length})`;
   $('featToggle').onclick = () => setFeatOpen(!document.querySelector('.side').classList.contains('open'));
@@ -793,11 +843,12 @@ function renderTimeline(line, t) {
     `<b>${esc(yearLabel(p.year))}</b> · ${p.o ? esc(p.name) : 'not on the map'}`;
   document.querySelectorAll('#tlMetric button').forEach(b => b.classList.toggle('on', b.dataset.m === tlMetric));
   // chart: one series, evenly spaced like the slider's steps
-  const svg = d3.select('#tlChart'), Wc = 960, Hc = 150, ml = 64, mr = 36, mt = 10, mb = 24;
+  const svg = d3.select('#tlChart'), Wc = 960, Hc = 160, ml = 68, mr = 36, mt = 22, mb = 24;
   svg.attr('viewBox', `0 0 ${Wc} ${Hc}`).selectAll('*').remove();
   const vals = pts.map(q => q[tlMetric]), max = d3.max(vals) || 1;
   const x = i => ml + (pts.length === 1 ? 0 : i * (Wc - ml - mr) / (pts.length - 1));
   const y = d3.scaleLinear().domain([0, max]).nice(3).range([Hc - mb, mt]);
+  svg.append('text').attr('class', 'ax').attr('x', ml - 8).attr('y', 12).attr('text-anchor', 'end').text(tlMetric === 'km2' ? 'km²' : 'people');
   y.ticks(3).forEach(v => {
     svg.append('line').attr('class', 'grid').attr('x1', ml).attr('x2', Wc - mr).attr('y1', y(v)).attr('y2', y(v));
     svg.append('text').attr('class', 'ax').attr('x', ml - 8).attr('y', y(v) + 4).attr('text-anchor', 'end').text(v ? fmtNum(v).replace(' million', 'M').replace(' billion', 'B') : '0');
@@ -862,24 +913,26 @@ function cmpCard(t, side) {
   const choose = `<select class="cselect" data-side="${side}" aria-label="Choose a featured empire"><option value="">${t ? 'Swap for a featured empire…' : 'Choose a featured empire…'}</option>${presetOptions()}</select>`;
   if (!t) return `<div class="ccard empty${active}" data-side="${side}" style="--side:${SIDE[side]}">
     <p><b>Pick a ${side === 'a' ? 'first' : 'second'} empire</b></p>
-    <p class="note">Click one in the empire list, search for any state, or choose here:</p>${choose}</div>`;
-  const groups = t.groups.length > 1 ? `<div class="groups">${t.groups.map((g, k) =>
-    `<label><input type="checkbox" data-side="${side}" data-k="${k}"${g.on ? ' checked' : ''}${k === 0 ? ' disabled' : ''}><span class="sw" style="background:${SIDE[side]};opacity:${k ? .55 : 1}"></span>${esc(g.name)}</label>`).join('')}</div>` : '';
+    <p class="note"><span class="cpick-desktop">Click one in the empire list, search for any state, or choose here:</span><span class="cpick-mobile">Choose a featured empire below, or <button class="linkish" data-act="search-slot">search any state</button>:</span></p>${choose}</div>`;
+  const groups = `<div class="groups">${t.groups.length > 1 ? t.groups.map((g, k) =>
+    `<label><input type="checkbox" data-side="${side}" data-k="${k}"${g.on ? ' checked' : ''}${k === 0 ? ' disabled' : ''}><span class="sw" style="background:${SIDE[side]};opacity:${k ? .55 : 1}"></span>${esc(g.name)}</label>`).join('') : ''}</div>`;
   return `<div class="ccard${active}" data-side="${side}" style="--side:${SIDE[side]}">
     <div class="hero-head">${t.flag ? `<img class="flag" src="${esc(t.flag)}" alt="Flag or emblem: ${esc(t.title)}">` : ''}
       <div><h2>${esc(t.title)}</h2><p class="when">${esc(t.when)}</p></div></div>
-    <p class="credit">${creditHTML(t)}</p>
     ${groups}
     <svg class="cmap" role="img" aria-label="Map of ${esc(t.title)}"></svg>
     <div class="cfoot">${choose}<a href="#${t.tok.startsWith('atlas.') ? t.tok.replace(/\./g, '/') : t.tok}">Full page →</a></div>
-    <p class="cpick">${active ? 'Picks from the empire list fill this side' : '<button class="linkish" data-act="slot">Fill this side from the list</button>'}</p>
+    <div class="ccard-meta">
+      <p class="cpick"><span class="cpick-desktop">${active ? 'Picks from the empire list fill this side' : '<button class="linkish" data-act="slot">Fill this side from the list</button>'}</span><span class="cpick-mobile"><button class="linkish" data-act="search-slot">Search any state in the atlas…</button></span></p>
+      <p class="credit">${creditHTML(t)}</p>
+    </div>
   </div>`;
 }
 function renderCompare() {
   const { a, b } = cmp;
   document.title = `${a ? a.title : '…'} vs ${b ? b.title : '…'} · Empire Revival`;
   const oa = a && compute(a), ob = b && compute(b);
-  let html = `<div class="cbar"><h2>Compare</h2>
+  let html = `<div class="cbar"><h1>Compare</h1>
     <button class="btn" data-act="swap"${a && b ? '' : ' disabled'}>⇄ Swap sides</button>
     <button class="btn" data-act="close">Close</button></div>
     <div class="cgrid">${cmpCard(a, 'a')}${cmpCard(b, 'b')}</div>`;
@@ -903,26 +956,26 @@ function renderCompare() {
       ['Power score', oa.power, ob.power, pct, 'power'],
       ['Life expectancy', oa.life, ob.life, v => v.toFixed(1) + ' years', null, true],
     ];
-    html += `<section><h3>If they existed today</h3><div class="ctable">${rows.map(r => crow(...r)).join('')}</div></section>`;
+    html += `<section><h2>If they existed today</h2><div class="ctable">${rows.map(r => crow(...r)).join('')}</div></section>`;
     const then = [
       ['Population', oa.popThen, ob.popThen, fmtNum],
       ['GDP (2011 int. $)', oa.gdpThen, ob.gdpThen, v => '$' + fmtNum(v)],
       ['GDP per person', oa.popThen ? oa.gdpThen / oa.popThen : null, ob.popThen ? ob.gdpThen / ob.popThen : null, v => '$' + Math.round(v).toLocaleString()],
     ];
-    html += `<section><h3>Back then: ${esc(a.when)} and ${esc(b.when)}</h3><div class="ctable">${then.map(r => crow(...r)).join('')}</div>
+    html += `<section><h2>Back then: ${esc(a.when)} and ${esc(b.when)}</h2><div class="ctable">${then.map(r => crow(...r)).join('')}</div>
       <p class="note">Each side in its own year${a.year < 1800 || b.year < 1800 ? '; before 1800 these are broad guesses' : ''}.</p></section>`;
     // religion as a butterfly: each side's share of its own people
     const share = o => { const tot = Object.values(o.rel).reduce((s, v) => s + Math.max(0, v), 0) || 1; return k => Math.max(0, o.rel[k] || 0) / tot; };
     const sa = share(oa), sb = share(ob);
     const rel = Object.keys(RELIGION).filter(k => sa(k) > 0.005 || sb(k) > 0.005).sort((x, y) => (sa(y) + sb(y)) - (sa(x) + sb(x)));
-    html += `<section><h3>Religion today</h3><div class="bfly-wrap">${rel.map(k =>
+    html += `<section><h2>Religion today</h2><div class="bfly-wrap">${rel.map(k =>
       `<div class="bfly" data-tip="${esc(RELIGION[k])}: ${pct(sa(k))} of ${esc(a.title)}, ${pct(sb(k))} of ${esc(b.title)}">
         <span class="num">${pct(sa(k))}</span><span class="track a"><i style="width:${(100 * sa(k)).toFixed(1)}%"></i></span>
         <span class="lab">${esc(RELIGION[k])}</span>
         <span class="track b"><i style="width:${(100 * sb(k)).toFixed(1)}%"></i></span><span class="num">${pct(sb(k))}</span></div>`).join('')}</div>
       <p class="note">Share of each territory's own people (Pew Research Center, 2020).</p></section>`;
     const list = (o, side) => `<div class="bars side-${side}">${renderCountriesList(o.countries, cmpCountriesExpanded[side], 8, `data-act="more-cmp" data-side="${side}"`)}</div>`;
-    html += `<section><h3>Modern countries they cover</h3><div class="two">${list(oa, 'a')}${list(ob, 'b')}</div></section>`;
+    html += `<section><h2>Modern countries they cover</h2><div class="two">${list(oa, 'a')}${list(ob, 'b')}</div></section>`;
   }
   $('cmp').innerHTML = html + suggestions();
   addShare($('cmp').querySelector('.cbar'));
@@ -962,6 +1015,7 @@ $('cmp').addEventListener('click', e => {
   if (what === 'swap') { [cmp.a, cmp.b] = [cmp.b, cmp.a]; cmpCountriesExpanded = { a: cmpCountriesExpanded.b, b: cmpCountriesExpanded.a }; location.hash = cmpHash(); }
   else if (what === 'close') { const t = cmp.a || cmp.b; location.hash = t ? (t.tok.startsWith('atlas.') ? t.tok.replace(/\./g, '/') : t.tok) : ''; }
   else if (what === 'slot') { cmp.slot = act.closest('.ccard').dataset.side; renderCompare(); }
+  else if (what === 'search-slot') { cmp.slot = act.closest('.ccard').dataset.side; openSearch(); }
   else if (what === 'more-cmp') { const s = act.dataset.side; cmpCountriesExpanded[s] = !cmpCountriesExpanded[s]; renderCompare(); }
 });
 

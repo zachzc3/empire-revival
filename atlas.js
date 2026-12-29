@@ -78,9 +78,17 @@ function initAtlas() {
     else openSearch();
   };
   $('dismiss').onclick = () => document.body.classList.remove('searching');
+  const setFullUI = (on) => $('full').setAttribute('aria-pressed', String(on));
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') $('dismiss').click();
+    if (e.key === 'Escape') {
+      $('dismiss').click();
+      if ($('viewer').classList.contains('is-fullscreen')) {
+        $('viewer').classList.remove('is-fullscreen');
+        setFullUI(false);
+      }
+    }
   });
+  document.addEventListener('fullscreenchange', () => setFullUI(!!document.fullscreenElement));
   document.addEventListener('click', (e) => {
     if (e.target.closest('[data-random]'))
       location.hash = d3.shuffle(presets.filter((p) => p.id !== cur?.id))[0].id;
@@ -89,9 +97,27 @@ function initAtlas() {
     if (id) ['browse', 'cmpBtn'].includes(id) ? $(id).click() : $(id).scrollIntoView();
   });
   for (const id of ['borders', 'markers', 'layer']) $(id).onchange = () => drawMap(cur, lastO);
-  $('full').onclick = () =>
-    document.fullscreenElement ? document.exitFullscreen() : $('viewer').requestFullscreen?.();
-  if (!document.fullscreenEnabled) $('full').hidden = true;
+  $('full').onclick = () => {
+    const viewer = $('viewer');
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
+      return;
+    }
+    if (viewer.classList.contains('is-fullscreen')) {
+      viewer.classList.remove('is-fullscreen');
+      setFullUI(false);
+      return;
+    }
+    const fallback = () => {
+      viewer.classList.add('is-fullscreen');
+      setFullUI(true);
+    };
+    if (document.fullscreenEnabled && viewer.requestFullscreen) {
+      Promise.resolve(viewer.requestFullscreen()).catch(fallback);
+    } else {
+      fallback();
+    }
+  };
   addShare(qs('.hero-head'));
   $('tabs').innerHTML = ['Overview', 'Economy', 'Population', 'Military', 'History']
     .map((x) => '<button>' + x + '</button>')
@@ -103,21 +129,47 @@ function initAtlas() {
     }
   };
 }
+function updateNav(h) {
+  const isHome = !h || h === 'home';
+  const nav = qs('.top nav');
+  if (!nav) return;
+  nav.querySelectorAll('a, button').forEach((el) => {
+    const href = el.getAttribute('href');
+    const on =
+      (href && href === '#' + h) ||
+      (el.id === 'browse' && !isHome && !['rankings', 'build', 'places'].includes(h));
+    el.classList.toggle('active', on);
+    if (on) el.setAttribute('aria-current', 'page');
+    else el.removeAttribute('aria-current');
+  });
+}
 function showPage(h) {
   const page = $('discover'),
     active = ['', 'home', 'rankings', 'build', 'places'].includes(h);
   $('dismiss').click();
+  if ($('viewer')?.classList.contains('is-fullscreen')) {
+    $('viewer').classList.remove('is-fullscreen');
+    $('full')?.setAttribute('aria-pressed', 'false');
+  }
   qs('.layout').hidden = active;
   page.hidden = !active;
   document.body.classList.toggle('detail', !active && !h.startsWith('compare/'));
+  updateNav(h);
   if (!active) {
     if (h.startsWith('compare/')) theme(null);
     return false;
   }
+  $('main').hidden = true;
+  $('cmp').hidden = true;
   cmp = cur = null;
   theme(null);
   window.scrollTo(0, 0);
-  document.title = 'Empire Revival';
+  document.title =
+    {
+      rankings: 'Empire Rankings · Empire Revival',
+      build: 'Build an Empire · Empire Revival',
+      places: 'Who Ruled Your City? · Empire Revival',
+    }[h] || 'Empire Revival · The Historical Atlas';
   if (h === 'rankings') rankings(page);
   else if (h === 'build') builder(page);
   else if (h === 'places') places(page);
@@ -125,7 +177,7 @@ function showPage(h) {
   return true;
 }
 function suggestions() {
-  return '<section class="pairs"><h3>Compare empires</h3><a href="#compare/roman/parthian">Rome & Parthia ↗</a><a href="#compare/british1920/mongol">Britain & Mongolia ↗</a><a href="#compare/byzantine/ottoman">Byzantium & the Ottomans ↗</a><a href="#compare/ussr/russia1914">Soviet Union & Imperial Russia ↗</a></section>';
+  return '<section class="pairs"><h2>Compare empires</h2><a href="#compare/roman/parthian">Rome & Parthia ↗</a><a href="#compare/british1920/mongol">Britain & Mongolia ↗</a><a href="#compare/byzantine/ottoman">Byzantium & the Ottomans ↗</a><a href="#compare/ussr/russia1914">Soviet Union & Imperial Russia ↗</a></section>';
 }
 function home(page) {
   page.innerHTML = `<div class="cover"><div><small>THE HISTORICAL ATLAS</small><h1>What if the great empires still existed?</h1><p>Trace their borders and see who lives there today. Compare economies, populations and military power.</p><a href="#roman">Explore Rome →</a><button data-random>Surprise me</button></div>
@@ -241,10 +293,11 @@ function builder(page) {
   };
 }
 function places(page) {
-  page.innerHTML =
-    '<section><h1>Who ruled your city?</h1><p>Search modern city locations across featured maps. Province-based borders and early dates are approximate.</p><input type="search" placeholder="Try Rome or Cairo" aria-label="City name"><div id="matches"></div></section>';
-  page.querySelector('input').oninput = (e) => {
-    const q = e.target.value.toLowerCase().trim();
+  const examples = ['Rome', 'Istanbul', 'Cairo', 'Samarkand', 'Beijing', 'Cusco'];
+  page.innerHTML = `<section><h1>Who ruled your city?</h1><p>Search modern city locations across featured maps. Province-based borders and early dates are approximate.</p><input type="search" placeholder="Try Rome or Cairo" aria-label="City name"><div class="city-chips"><span>Try:</span>${examples.map((c) => `<button type="button" data-city="${esc(c)}">${esc(c)}</button>`).join('')}</div><div id="matches"></div></section>`;
+  const input = page.querySelector('input');
+  const run = () => {
+    const q = input.value.toLowerCase().trim();
     $('matches').innerHTML = q
       ? units.cities
           .flatMap(([name, , i], k) => {
@@ -253,12 +306,20 @@ function places(page) {
               t.groups.some((g) => g.on && (g.cov ? g.cov.c.includes(k) : g.prov.includes(i))),
             );
             return [
-              `<h3>${esc(name)}, ${esc(P[i].c)}</h3>${hits.map(({ t }) => `<a href="#${t.id}">${esc(t.title)} · ${t.when}</a>`).join('') || 'No featured maps found.'}`,
+              `<h2>${esc(name)}, ${esc(P[i].c)}</h2>${hits.map(({ t }) => `<a href="#${t.id}">${esc(t.title)} · ${t.when}</a>`).join('') || 'No featured maps found.'}`,
             ];
           })
           .slice(0, 20)
           .join('') || 'No matching city.'
       : '';
+  };
+  input.oninput = run;
+  page.querySelector('.city-chips').onclick = (e) => {
+    const b = e.target.closest('button[data-city]');
+    if (!b) return;
+    input.value = b.dataset.city;
+    run();
+    input.focus();
   };
 }
 function overview(t, o, rel, total) {
@@ -300,7 +361,7 @@ function overview(t, o, rel, total) {
   if (!$('economy')) $('today').after(Object.assign(document.createElement('div'), { id: 'economy' }));
   const values = o.countries.filter((c) => c.gdp > 0).sort((a, b) => b.gdp - a.gdp);
   $('economy').innerHTML =
-    '<h3>GDP by modern country</h3><p class="note">Estimated from population shares · constant 2015 US dollars</p><div class="bars">' +
+    '<h2>GDP by modern country</h2><p class="note">Estimated from population shares · constant 2015 US dollars</p><div class="bars">' +
     values
       .slice(0, 12)
       .map((c) =>

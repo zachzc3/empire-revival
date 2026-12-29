@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Empire Revival</title>
 <meta name="description" content="Bring back a state from the past and see what its territory adds up to today: population, GDP, religion and military power, from real-world data.">
+<link rel="canonical" href="https://zachzc3.github.io/empire-revival/">
 <link rel="stylesheet" href="style.css">
 <script src="vendor/d3.min.js"></script>
 <script src="vendor/topojson-client.min.js"></script>
@@ -24,12 +25,12 @@
   <a class="brand" href="#home"><svg width="36" height="36" viewBox="-20 -20 40 40" aria-hidden="true"><circle r="15" fill="none" stroke="currentColor"/><path fill="currentColor" d="M0-20 4-4 18 0 4 4 0 20 -4 4 -18 0 -4-4Z"/><path fill="#122b39" d="M0-14 0 0 3-3Z M0 14 0 0 -3 3Z"/></svg>Empire Revival</a>
   <nav><button id="browse">Explore</button><a href="#rankings">Rankings</a><a href="#build">Build</a><a href="#places">Cities</a><button data-random>Surprise me</button></nav>
 </header>
-<div id="discover" hidden></div>
-<div class="layout">
-  <aside class="side"><button id="dismiss" class="btn">Close ×</button>
+<main id="discover"><div class="cover cover-loading"><div><small>THE HISTORICAL ATLAS</small><h1>Empire Revival</h1><p>Loading historical borders and world data…</p></div></div></main>
+<div class="layout" hidden>
+  <aside class="side"><div class="side-bar"><button id="dismiss" class="btn">Close ×</button></div>
     <label class="search">
       <span>Find a state</span>
-      <input id="search" type="search" placeholder="Search, e.g. Venice, Prussia, Mali…" autocomplete="off">
+      <input id="search" type="search" placeholder="Search empires &amp; states…" autocomplete="off">
     </label>
     <div id="results" class="results" hidden></div>
     <button id="featToggle" class="feat-toggle" type="button" aria-expanded="false" aria-controls="featured">
@@ -40,17 +41,18 @@
     <div id="featured" class="featured"></div>
   </aside>
 
-  <main id="main">
+  <main id="main" hidden>
     <section class="hero">
       <div class="hero-head">
         <img id="flag" class="flag" alt="" hidden>
         <div>
-          <h2 id="title">Loading…</h2>
+          <h1 id="title">Loading…</h1>
           <p id="when" class="when"></p>
         </div>
         <button id="cmpBtn" class="btn cmp-btn" title="Put this side by side with another empire">⇄ Compare</button>
       </div>
       <p id="desc" class="desc"></p>
+      <p id="summaryKicker" class="summary-kicker">If it existed today</p>
       <div id="summary"></div>
 
     </section>
@@ -60,15 +62,15 @@
       <select id="layer" aria-label="Map layer"><option value="">Territory</option><option value="density">Population density</option><option value="gdp">GDP per person</option><option value="terrain">Terrain</option><option value="rel">Religion</option></select>
       <label><input type="checkbox" id="borders" checked> Borders</label>
       <label><input type="checkbox" id="markers" checked> Cities</label>
-      <button class="btn" id="full" aria-label="Toggle fullscreen">⛶</button></div>
+      <button class="btn" id="full" aria-label="Toggle fullscreen" aria-pressed="false">⛶</button></div>
       <div id="legend"></div>
       <svg id="map" role="img" aria-label="Map of the territory"></svg>
       <div id="readout"></div><figcaption id="mapnote" class="note"></figcaption>
-    </figure><p id="credit" class="credit"></p>
+    </figure>
 
     <section id="timeline" class="timeline" hidden>
       <div class="tl-head">
-        <h3>Through time</h3>
+        <h2>Through time</h2>
         <span id="tlSpan" class="note"></span>
         <div id="tlMetric" class="seg" role="group" aria-label="What the chart shows">
           <button data-m="km2" class="on">Land</button><button data-m="popThen">People then</button><button data-m="pop">People today</button>
@@ -83,34 +85,35 @@
     </section>
 
     <nav id="tabs"></nav><section>
-      <h3>If it existed today</h3>
+      <h2>If it existed today</h2>
       <div id="today" class="tiles"></div>
     </section>
 
     <section>
-      <h3 id="thenTitle">Back then</h3>
+      <h2 id="thenTitle">Back then</h2>
       <div id="then" class="tiles"></div>
     </section>
 
     <div class="two">
       <section>
-        <h3>Religion today</h3>
+        <h2>Religion today</h2>
         <div id="religion" class="bars"></div>
         <p class="note">Each modern country's mix (Pew Research Center, 2020), weighted by the people inside the territory.</p>
       </section>
       <section>
-        <h3>Modern countries it covers</h3>
+        <h2>Modern countries it covers</h2>
         <div id="countries" class="bars"></div>
       </section>
     </div>
 
     <section>
-      <h3>Largest cities today</h3>
+      <h2>Largest cities today</h2>
       <ol id="cities" class="cities"></ol>
     </section>
 
     <section class="method">
-      <h3>How the numbers are made</h3>
+      <h2>How the numbers are made</h2>
+      <p id="credit" class="credit"></p>
       <ul>
         <li><b>Territory</b> comes from the <a href="https://zachzc3.github.io/alt-history-atlas/">Alt History Atlas</a>: historical borders laid over today's provinces, and over districts where a border cuts through one. Most featured empires, and most of the known states on the maps up to 1900, take their borders from <a href="https://github.com/Seshat-Global-History-Databank/cliopatria">Cliopatria</a> (Seshat Global History Databank, CC BY 4.0), fitted to today's coastline; some states it lacks use <a href="https://www.openhistoricalmap.org">OpenHistoricalMap</a> (CC0), and the others, such as many African kingdoms, are rough estimates put together from modern provinces, the African ones checked against Martha Wilfahrt's <a href="https://github.com/martha-wilfahrt/atlas-precolonial-african-states">Atlas of 19th c. African States</a>. Texas uses historical-basemaps (GPL-3.0). The Holy Roman, Napoleonic and Mexican empires and Prussia are put together from modern provinces and districts. Old borders were often zones rather than lines, so treat anything before 1800 as a best estimate.</li>
         <li><b>Today's figures</b> take each modern country's latest numbers and give the territory the share that lives inside it, using province populations (Wikidata censuses). That works well for population and is rougher for GDP, armies and religion, which are not spread evenly within a country.</li>
@@ -122,7 +125,7 @@
       </ul>
     </section>
   </main>
-  <div id="cmp" class="cmp" role="region" aria-label="Compare empires" hidden></div>
+  <main id="cmp" class="cmp" aria-label="Compare empires" hidden></main>
 </div>
 <div id="tip" class="tip" hidden></div>
 <footer><a href="https://zachzc3.github.io/">All projects</a> · <a href="https://zachzc3.github.io/alt-history-atlas/">Alt History Atlas ↗</a></footer>

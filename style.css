@@ -53,7 +53,7 @@ h1, h2, h3 { margin: 0; line-height: 1.2; }
 .results button, .featured button { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: none; border: 0; color: inherit; font: inherit; padding: 7px 10px; cursor: pointer; border-radius: 6px; }
 .results button:hover, .featured button:hover { background: var(--surface-2); }
 .results button + button { border-top: 1px solid var(--border); border-radius: 0; }
-.results .yr, .featured .yr { margin-left: auto; color: var(--text-secondary); font-size: .8rem; font-variant-numeric: tabular-nums; }
+.results .yr, .featured .yr { margin-left: auto; color: var(--text-secondary); font-size: .8rem; font-variant-numeric: tabular-nums; white-space: nowrap; flex-shrink: 0; }
 .featured button.active { background: var(--surface-2); box-shadow: inset 3px 0 0 var(--accent); }
 .mini { width: 24px; height: 16px; object-fit: cover; border-radius: 2px; flex: none; background: var(--surface-2); }
 .mini.blank { display: inline-block; }
@@ -61,10 +61,10 @@ h1, h2, h3 { margin: 0; line-height: 1.2; }
 
 main, .cmp { padding: 22px 28px 60px; max-width: 1180px; }
 main > section, .cmp > section, .two > section { margin-bottom: 28px; }
-main h3, .cmp h3 { font-size: 1rem; margin-bottom: 12px; }
+main h2, main h3, .cmp h2, .cmp h3 { font-size: 1rem; margin-bottom: 12px; }
 .hero-head { display: flex; align-items: center; gap: 14px; }
 .flag { height: 44px; max-width: 90px; object-fit: contain; background: var(--surface-2); border-radius: 3px; box-shadow: 0 0 0 1px var(--border); }
-.hero h2 { font-size: 1.9rem; letter-spacing: -.02em; }
+.hero h1, .hero h2 { font-size: 1.9rem; letter-spacing: -.02em; margin-bottom: 0; }
 .when { margin: 2px 0 0; color: var(--text-secondary); }
 .desc { margin: 10px 0; max-width: 70ch; }
 .groups { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -134,7 +134,7 @@ main h3, .cmp h3 { font-size: 1rem; margin-bottom: 12px; }
 .cmp-btn { margin-left: auto; align-self: flex-start; }
 main[hidden], .cmp[hidden] { display: none; }
 .cbar { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
-.cbar h2 { font-size: 1.4rem; margin-right: auto; }
+.cbar h1, .cbar h2 { font-size: 1.4rem; margin-right: auto; }
 .cgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: stretch; }
 .ccard { display: flex; flex-direction: column; background: var(--surface-1); border: 1px solid var(--border); border-top: 4px solid var(--side); border-radius: 12px; padding: 14px; min-width: 0; }
 .ccard.active { box-shadow: 0 0 0 2px var(--side); }
