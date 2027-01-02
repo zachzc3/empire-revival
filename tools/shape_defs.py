@@ -17,6 +17,9 @@ ADAMS_ONIS = Polygon([(-125, 42), (-106.35, 42), (-106.35, 39.2), (-106.0, 38.53
                       (-94.04, 32), (-93.5, 31), (-93.7, 29.6), (-97, 25.5), (-107, 31), (-118, 32), (-125, 32)])
 
 
+CALABAR = Polygon([(8, 4.2), (8.48, 4.2), (8.48, 5), (8, 5)])   # British, though a coarse Kamerun reaches it
+
+
 def presets_defs(env):
     C, realm, country, provinces, districts, before, on_map = (env[k] for k in ('C', 'realm', 'country', 'provinces', 'districts', 'before', 'on_map'))
     union = env['unary_union']
@@ -51,36 +54,59 @@ def presets_defs(env):
         everything = union([realm(1600, 'Spanish Empire'), realm(1600, 'Portuguese Empire')])
         spain = union([country('ESP'), country('ARG', 'BOL', 'PRY', 'PER', 'COL', 'VEN')])
         por = por.difference(spain)
-        return [('Spain and its possessions', everything.difference(por), 1600),
+        return [('Spain and its possessions', everything.difference(por), 1600, union([por, country('CHN', 'URY'), provinces('ITA', 'Genova')])),
                 ('Portugal and its colonies (Iberian Union)', everything.intersection(por), 1600)]
 
     def mongol():
+        # Cliopatria's Mongol Empire of 1279 already takes in the Rus' principalities and the Sultanate of Rum. Its own outlines of
+        # those, from the years around, fit inside it exactly; another map's would leave scraps of the khanates along the seams.
         all_ = C(1279, 'Mongol Empire')
-        vassal = union([all_.intersection(country('KOR')), all_.intersection(on_map('1279', 'Seljuk Caliphate')), on_map('1279', 'Novgorod', 'Ryazan').difference(C(1279, 'Grand Duchy of Lithuania', 'Teutonic Order', 'Principality of Minsk'))]).intersection(Polygon([(0, 20), (180, 20), (180, 70.5), (0, 70.5)]))
-        return [('The four khanates', all_.difference(vassal), 1279), ('Vassals', vassal, 1279)]
+        rus = union([C(1240, 'Novgorod Republic', 'Principality of Chernigov', 'Principality of Kiev', 'Principality of Pereyaslavl', 'Principality of Ryazan',
+                       'Principality of Galicia-Volhynia', 'Principality of Smolensk', 'Principality of Turov and Pinsk', 'Principality of Rostov-Suzdal'),
+                     C(1294, 'Kingdom of Galicia-Volhynia', 'Principality of Smolensk', 'Principality of Vladimir-Suzdal', 'Principality of Pinsk', 'Principality of Turov',
+                       'Grand Principality of Moscow', 'Principality of Beloozero', 'Principality of Tver', 'Nizhny Novgorod'), C(1285, 'Novgorod Republic', 'Pskov Republic')])
+        rum = union([C(1249, 'Sultanate of Rum'), C(1206, 'Empire of Trebizond').intersection(Polygon([(35, 39), (43, 39), (43, 43), (35, 43)]))]).intersection(all_)
+        # the rest of Novgorod's land reaches north of the empire's outline; its neighbours in the west keep theirs
+        rus = union([rus.intersection(all_), C(1285, 'Novgorod Republic').difference(env['cover'](1279))]).buffer(0.05, quad_segs=1).buffer(-0.05, quad_segs=1)
+        vassal = union([all_.intersection(country('KOR')), rum, rus])
+        khans = all_.difference(vassal)
+        # thin fingers reaching into Anatolia between Rum's outline and its neighbours' go with Rum
+        east = khans.intersection(Polygon([(30, 34), (48, 34), (48, 43), (30, 43)]))
+        fingers = east.difference(east.buffer(-0.7).buffer(0.75)).intersection(Polygon([(30, 36), (41.6, 36), (41.6, 41.6), (30, 41.6)])).intersection(country('TUR'))
+        vassal = union([vassal, fingers]).buffer(0.01, quad_segs=1)
+        khans = all_.difference(vassal)
+        main = max(env['parts'](khans), key=lambda q: q.area)
+        cut_off = [q for q in env['parts'](khans) if q is not main and q.distance(main) > 0.01 and q.distance(vassal) < 0.05]   # what only touches a vassal is the vassal's
+        vassal = union([vassal] + cut_off)
+        scraps = union([q for q in env['parts'](vassal) if q.area < 0.15 and not q.intersects(country('KOR'))])   # shreds between two outlines
+        vassal, all_ = vassal.difference(scraps), all_.difference(scraps)
+        return [('The four khanates', all_.difference(vassal), 1279, union([vassal, country('KOR')])), ('Vassals', vassal, 1279)]
 
     def british1920():
         dom = country('CAN', 'AUS', 'NZL', 'ZAF', 'NAM', 'PNG', 'WSM')
-        rest = union([realm(1920, 'British Empire'), before('british1920')]).difference(country('LBY', 'IRN', 'TUR', 'GNQ', 'NPL', 'BTN', 'ERI', 'BDI', 'RWA', 'CHN', 'LBN', 'SYR', 'SAU', 'FRA', 'USA'))
-        return [('United Kingdom and colonies', rest.difference(around(dom, 0.05)), 1920), ('Dominions', dom, None)]
+        rest = union([realm(1920, 'British Empire'), before('british1920')]).difference(country('LBY', 'IRN', 'TUR', 'GNQ', 'NPL', 'BTN', 'ERI', 'BDI', 'RWA', 'CHN', 'LBN', 'SYR', 'SAU', 'FRA', 'USA', 'DEU', 'ESP'))
+        # out: occupied Constantinople and Cologne, and the strip of Spain a coarse Gibraltar takes in
+        return [('United Kingdom and colonies', union([rest.difference(around(dom, 0.05)), country('GIB')]), 1920, union([dom, country('TUR', 'DEU', 'ESP', 'SAU')])), ('Dominions', dom, None)]
 
     def france1930():
         home = provinces('FRA', but=('Guyane française', 'Martinique', 'Guadeloupe', 'La Réunion', 'Mayotte'))
         land = union([realm(1930, 'French Third Republic'), before('france1930'), country('PYF', 'NCL', 'WLF', 'SPM', 'DJI', 'COM'),
                       provinces('FRA', 'Guyane française', 'Martinique', 'Guadeloupe', 'La Réunion', 'Mayotte')])
         return [('France', home, None),
-                ('Colonies and mandates', land.difference(union([around(home, 0.05), country('LUX', 'BEL', 'AND', 'DEU', 'GNB', 'GMB', 'GNQ', 'AIA')])), 1930)]
+                ('Colonies and mandates', land.difference(union([around(home, 0.05), country('LUX', 'BEL', 'AND', 'DEU', 'GNB', 'GMB', 'GNQ', 'AIA', 'ESP'), provinces('TUR', but=('Hatay',)), provinces('CHN', 'Tianjin', 'Hebei')])), 1930)]
 
     def german1914():
         ger = C(1914, 'German Empire')
 
         home = ger.intersection(around(country('DEU', 'POL', 'FRA', 'DNK', 'LTU', 'RUS', 'BEL', 'CZE'), 0.03))
 
-        return [('German Empire', home, 1914), ('Colonies', union([ger.intersection(country('PNG')), country('FSM', 'PLW', 'MHL', 'NRU', 'MNP', 'WSM'), C(1914, 'German Africa')]), 1914)]
+        return [('German Empire', home, 1914), ('Colonies', union([ger.intersection(country('PNG')), country('FSM', 'PLW', 'MHL', 'NRU', 'MNP', 'WSM'), C(1914, 'German Africa')]), 1914, CALABAR)]
 
     def japan1939():
-        core = before('japan1939')
-        return [('Empire of Japan', core, None), ('Occupied China', C(1939, 'Empire of Japan').intersection(country('CHN', 'HKG')).difference(around(core, 0.05)), None)]
+        core = before('japan1939').difference(Polygon([(140, 50.1), (146, 50.1), (146, 55), (140, 55)]))   # north Sakhalin was Soviet
+        china = C(1939, 'Empire of Japan').intersection(country('CHN', 'HKG')).difference(around(core, 0.05))
+        china = union([q for q in env['parts'](china) if q.area > 0.05 or q.distance(core) > 0.3])   # no shreds along Manchukuo's border
+        return [('Empire of Japan', core, None), ('Occupied China', china, None)]
 
     def napoleon():
         return [('French Empire', before('napoleon', 'French Empire'), None),
@@ -186,7 +212,7 @@ MORE = {
     'Turingians': (['Kingdom of Thuringia'], None), 'Lombard duchies': (['Duchy of Benevento'], None), 'Volga Bulgars': (['Volga Bulgaria'], None),
     'Castilla': (['Kingdom of Castile'], None), 'Aragón': (['Crown of Aragon'], None), 'Norway': (['Old Kingdom of Norway'], None),
     'Principality of Polotsk': (['Principality of Polotsky'], None), 'English territory': (['Kingdom of England'], None),
-    'Teutonic Knights': (['Teutonic Order', 'Livonian Conference'], None), 'Bavaria': (['Duchy of Bavaria', 'Kingdom of Bavaria'], None),
+    'Teutonic Knights': (['Teutonic Order', 'Livonian Conference', 'Livonian Confederation'], None), 'Bavaria': (['Duchy of Bavaria', 'Kingdom of Bavaria'], None),
     'Bulgar Khanate': (['Second Bulgarian Empire'], None), 'Bulgaria': (['Principality of Bulgaria'], None),
     'Hanover': (['Electorate of Hanover', 'Kingdom of Hanover'], ('DEU',)), 'Austria-Hungary': (['Austria-Hungary'], None),
     'France': (['Kingdom of France', 'French Consulate', 'Bourbon Kingdom of France', 'Second French Empire', 'French Third Republic'], EUROPE),

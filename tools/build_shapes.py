@@ -134,6 +134,7 @@ def districts(a3, province, *names, but=()):
 clio = load(ATLAS, 'data', 'every-year.json')
 Q = clio['q']
 _ring, _row = {}, {}
+TRANSOXIANA = Polygon([(60, 36.5), (72, 36.5), (72, 39.6), (69.6, 40.2), (68.7, 40.9), (67.9, 41.2), (66, 42), (64, 43.3), (61, 43.7), (60, 43.7)])
 
 
 def cring(r):
@@ -152,13 +153,31 @@ def cring(r):
     return _ring[r]
 
 
+def raw(k):
+    g = Polygon()
+    for r in sorted((cring(r) for r in clio['rows'][k][6]), key=lambda q: -q.area):   # a ring inside another is a hole
+        g = g.symmetric_difference(r)
+    return polys(g).buffer(0)
+
+
 def rowshape(k):
     if k not in _row:
-        g = Polygon()
-        for r in sorted((cring(r) for r in clio['rows'][k][6]), key=lambda q: -q.area):   # a ring inside another is a hole
-            g = g.symmetric_difference(r)
-        _row[k] = polys(g).buffer(0)
+        _row[k] = mend(k, raw(k))
     return _row[k]
+
+
+def mend(k, g):
+    """Cliopatria files Samarkand and Bukhara under the Kazakh Khanate from 1475, but Timur's heirs held them until the Uzbeks
+    came in 1500: the land south of the Syr Darya goes back to the Timurids. (Tashkent had passed to the Moghuls by 1485.)"""
+    name, a, z = clio['states'][clio['rows'][k][0]][0], *clio['rows'][k][1:3]
+    if z < 1475 or a >= 1500:
+        return g
+    if name == 'Kazakh Khanate':
+        return polys(g.difference(TRANSOXIANA)).buffer(0)
+    if name == 'Timurid Empire':
+        lost = [raw(j) for j, n, _ in rows_at(max(a, 1475)) if n == 'Kazakh Khanate']
+        return polys(unary_union([g] + [q.intersection(TRANSOXIANA) for q in lost])).buffer(0)
+    return g
 
 
 def rows_at(year):
@@ -252,6 +271,18 @@ def coastal(q):
     return ring.difference(unary_union([local(provs[k][1], ring, 0.01) for k in ptree.query(ring)])).area > 0.15 * (ring.area - q.area)
 
 
+_pieces = {}
+
+
+def pieces(i):
+    """A province's districts, and whatever land of it the district files leave out (most of Aswan, for one), so that none is lost."""
+    if i not in _pieces:
+        pg, ds = provs[i][1], [r[3] for r in admin(provs[i][0]['a3']).get(i, [])]
+        rest = polys(pg.difference(unary_union(ds).buffer(0.01, quad_segs=1))) if ds else pg
+        _pieces[i] = ds + [q.buffer(0.01, quad_segs=1).intersection(pg) for q in parts(rest) if q.area > 0.004 and not q.buffer(-0.03, quad_segs=1).is_empty] if ds else [pg]
+    return _pieces[i]
+
+
 def finish(g, year=None, never=None):
     """Clip to the land, and square it with modern units: a border within a hair of a modern one follows it, coasts and
     islands follow the real shore. `year`: a Cliopatria year; the shore and small islands its coarse coastline leaves
@@ -271,7 +302,7 @@ def finish(g, year=None, never=None):
             out.append(pg); continue
         pgl = shapely.prepared.prep(gl)
         free = polys(pg.difference(local(others, pg))) if year else Polygon()
-        for ug in ([r[3] for r in admin(p['a3']).get(i, [])] or [pg]):
+        for ug in pieces(i):
             if not ug.area or not pn.intersects(ug):
                 continue
             if pgl.contains(ug):
@@ -283,7 +314,8 @@ def finish(g, year=None, never=None):
             part = solid(part) if s > 0.02 else Polygon()
             if not free.is_empty and not gl.is_empty and ug.intersects(free):
                 for q in parts(polys(ug.intersection(free))):
-                    if q.distance(gl) < 0.12 and (q.area < 0.12 or q.buffer(-0.1, quad_segs=1).is_empty) and coastal(q):
+                    if q.distance(gl) < 0.12 and (q.area < 0.12 or q.buffer(-0.1, quad_segs=1).is_empty) and coastal(q) and (
+                            q.length < 4 or not q.buffer(-0.1, quad_segs=1).is_empty or q.intersection(local(g, q, 0.5).buffer(0.25, quad_segs=1)).area > 0.5 * q.area):   # not a long strip that only starts beside it
                         part = unary_union([part, q])
             if not part.is_empty:
                 out.append(part)
