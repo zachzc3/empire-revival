@@ -29,6 +29,11 @@ with sync_playwright() as pw:
     page.goto(root + '#compare/roman/mongol')
     page.click('.overlap summary')
     page.wait_for_selector('.overlap .held')
+    page.goto(root + '#atlas/1871/1296')   # the United Kingdom in 1870: Canada is a dominion, the Cape a colony
+    page.wait_for_function("cur?.title === 'United Kingdom'")
+    page.click('#groups label:has-text("Dominions") input')
+    assert page.evaluate("lastO.countries.some(c => c.name === 'Canada')")
+    assert not page.evaluate("lastO.countries.some(c => c.name === 'South Africa')")
     page.goto(root + '#places')
     page.fill('#discover input', 'Rome')
     page.wait_for_selector('#matches a[href="#rome117"]')

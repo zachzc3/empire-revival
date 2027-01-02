@@ -98,12 +98,20 @@ async function init() {
 
 // ---------------------------------------------------------------- territories
 const dId = (lay, num) => `${lay}-${String(num).padStart(4, '0')}`;
+// Britain's self-governing dominions, from the year each became one. The atlas lists most of them as states of their own.
+const DOMINIONS = { 'Canada': 1867, 'Australia': 1901, 'New Zealand': 1907, 'Dominion of Newfoundland': 1907, 'South Africa': 1910, 'Union of South Africa': 1910 };
+const isDominion = (name, year) => year >= DOMINIONS[name] && year < 1950;
+// British possessions the atlas leaves without a parent on some maps
+const BRITISH = new Set(['Canada', "Rupert's Land", 'British Guiana', 'Cape Colony', 'Natal', 'British East India Company']);
 function fromAtlas(si, nation, deps) {
   const s = atlas.snapshots[si], name = N[nation - 1].name;
   const par = {};
   for (const k in s.parents) par[+k] = s.parents[k];
   const core = o => o === nation;
-  const dep = o => o && o !== nation && (par[o] === name || N[o - 1].name.endsWith(`(${name})`));
+  const uk = name === 'United Kingdom';
+  const dominion = o => uk && !!o && isDominion(N[o - 1].name, s.year);
+  const missed = o => uk && s.year < 1910 && (par[o] ? par[o] === 'British East India Company' : BRITISH.has(N[o - 1].name));
+  const dep = o => o && o !== nation && !dominion(o) && (par[o] === name || N[o - 1].name.endsWith(`(${name})`) || missed(o));
   const group = (label, ok) => {
     const prov = [], plus = [], minus = [], names = new Set();
     s.owners.forEach((o, i) => { if (ok(o)) { prov.push(i); names.add(N[o - 1].name); } });
@@ -120,8 +128,8 @@ function fromAtlas(si, nation, deps) {
   const own = (shapeIdx.maps[s.key] || {})[nation];
   if (own) Object.assign(groups[0], shaped(own, 'map-' + s.key, nation));
   if (deps) {
-    const g = group('Colonies and dependencies', dep);
-    if (g.prov.length || g.plus.length) { g.on = false; groups.push(g); }
+    for (const g of [group('Colonies and dependencies', dep), group('Dominions', dominion)])
+      if (g.prov.length || g.plus.length) { g.on = false; groups.push(g); }
   }
   const flag = s.flags && s.flags[nation] ? 'data/flags/' + s.flags[nation] : '';
   const gone = !own && !groups[0].prov.length && !groups[0].plus.length;
