@@ -9,6 +9,14 @@ with sync_playwright() as pw:
     page = browser.new_page()
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
+    page.goto(root)   # the main page: every empire, earliest first, with the first one's figures and map on show
+    page.wait_for_selector('#summary .val')
+    years = page.evaluate('presets.map(p => p.year)')
+    assert years == sorted(years) and page.locator('#featured button').count() == len(years)
+    assert page.is_visible('#featured') and page.is_visible('#map') and 'Roman Empire' in page.title()
+    page.click('.hero-head .btn:has-text("Share")')
+    assert page.input_value('#share input').split('?')[0].endswith('#roman')
+    page.click('#share form button')
     page.goto(root + '#roman?groups=11')
     page.wait_for_selector('#summary .val')
     assert page.is_checked('#groups input:not(:disabled)')
@@ -39,5 +47,11 @@ with sync_playwright() as pw:
             page.goto(root + fragment)
             page.wait_for_function('id => cur?.id === id && lastO.pop > 0', arg=fragment[1:])
             assert page.evaluate('document.body.scrollWidth <= innerWidth'), (width, fragment)
+    page.set_viewport_size({'width': 375, 'height': 820})   # phones: the list opens from a bar at the top of the main page
+    page.goto(root + '#home')
+    page.click('#featToggle')
+    page.click('#featured button[data-id="mongol"]')
+    page.wait_for_function("cur?.id === 'mongol'")
+    assert page.is_visible('#featToggle') and not page.is_visible('#featured')
     assert not errors, errors
     browser.close()

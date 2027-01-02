@@ -23,9 +23,9 @@
 <body>
 <header class="top">
   <a class="brand" href="#home"><svg width="36" height="36" viewBox="-20 -20 40 40" aria-hidden="true"><circle r="15" fill="none" stroke="currentColor"/><path fill="currentColor" d="M0-20 4-4 18 0 4 4 0 20 -4 4 -18 0 -4-4Z"/><path fill="#122b39" d="M0-14 0 0 3-3Z M0 14 0 0 -3 3Z"/></svg>Empire Revival</a>
-  <nav><button id="browse">Explore</button><a href="#rankings">Rankings</a><a href="#build">Build</a><a href="#places">Cities</a><button data-random>Surprise me</button></nav>
+  <nav><a href="#home" id="browse">Explore</a><a href="#rankings">Rankings</a><a href="#build">Build</a><a href="#places">Cities</a><button data-random>Surprise me</button></nav>
 </header>
-<main id="discover"><div class="cover cover-loading"><div><small>THE HISTORICAL ATLAS</small><h1>Empire Revival</h1><p>Loading historical borders and world data…</p></div></div></main>
+<main id="discover"><section><h1>Empire Revival</h1><p>Loading historical borders and world data…</p></section></main>
 <div class="layout" hidden>
   <aside class="side"><div class="side-bar"><button id="dismiss" class="btn">Close ×</button></div>
     <label class="search">
@@ -129,7 +129,7 @@
 </div>
 <div id="tip" class="tip" hidden></div>
 <footer><a href="https://zachzc3.github.io/">All projects</a> · <a href="https://zachzc3.github.io/alt-history-atlas/">Alt History Atlas ↗</a></footer>
-<nav id="dock"><button data-go="viewer">Map</button><button data-go="tabs">Stats</button><button data-go="cmpBtn">Compare</button><a href="#rankings">Ranks</a><button data-go="browse">Search</button></nav>
+<nav id="dock"><button data-go="viewer">Map</button><button data-go="tabs">Stats</button><button data-go="cmpBtn">Compare</button><a href="#rankings">Ranks</a><button data-go="search">Search</button></nav>
 <dialog id="share"><form method="dialog"><button class="btn">Close ×</button></form><h2>Share this view</h2><input readonly aria-label="Share link"><button class="btn" id="copy">Copy link</button> <button class="btn" id="save">Save PNG</button></dialog>
 <script src="atlas.js"></script>
 <script src="app.js"></script>

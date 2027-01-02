@@ -89,7 +89,6 @@ footer {
 nav,
 .controls,
 .pairs,
-.eraLinks,
 .buildbar {
   display: flex;
   align-items: center;
@@ -102,12 +101,10 @@ nav,
   text-decoration: none;
   white-space: nowrap;
 }
-.brand svg,
-.cover small {
+.brand svg {
   color: var(--gold);
 }
-nav button,
-.cover button {
+nav button {
   background: transparent;
   color: inherit;
   border: 0;
@@ -117,9 +114,7 @@ nav button,
 }
 nav a,
 footer a,
-.cover a,
 .pairs a,
-.eraLinks a,
 #matches a,
 #ranking a {
   text-decoration: none;
@@ -129,8 +124,7 @@ footer a,
   gap: 28px;
   font-size: 14px;
 }
-.top nav button:last-child,
-.cover button {
+.top nav button:last-child {
   color: var(--gold);
   border: 1px solid #eac58288;
   border-radius: 5px;
@@ -152,12 +146,8 @@ footer {
 }
 .side-bar,
 #dismiss,
-#dock,
-.collapsed .side {
+#dock {
   display: none;
-}
-.collapsed .layout {
-  grid-template-columns: 1fr;
 }
 main,
 .cmp {
@@ -388,8 +378,7 @@ main > .hero {
   padding: 0;
   max-width: none;
 }
-#discover section,
-.cover {
+#discover section {
   padding: 42px max(5vw, calc((100vw - 1240px) / 2));
 }
 #discover > section {
@@ -399,50 +388,9 @@ main > .hero {
 .pairs h2 {
   font-size: 23px;
 }
-.cover {
-  background: radial-gradient(ellipse at 80% 30%, #23485a, var(--navy) 65%);
-  color: white;
-  display: grid;
-  grid-template-columns: 43% 57%;
-  align-items: center;
-  padding-block: 6vw;
-}
-.cover h1 {
-  font-size: clamp(38px, 4.6vw, 72px);
-  margin: 18px 0;
-}
-.cover p {
-  color: #d8e1e3;
-  font-size: 18px;
-  max-width: 440px;
-  margin: 0 0 26px;
-}
-.cover a,
-.cover button {
-  display: inline-block;
-  font-size: 15px;
-  padding: 12px 18px;
-}
-.cover a {
-  background: var(--gold);
-  color: var(--navy);
-  border-radius: 5px;
-  margin-right: 10px;
-  font-weight: bold;
-}
-#world {
-  width: 100%;
-}
-#world a:hover circle,
-#world a:focus circle {
-  fill: white;
-  stroke: #ad402d;
-}
-.eraLinks,
 .pairs {
   margin-top: 22px;
 }
-.eraLinks a,
 .pairs a,
 #matches a {
   padding: 18px;
@@ -452,18 +400,12 @@ main > .hero {
   flex: 1;
   min-width: 135px;
 }
-.eraLinks small,
-.pairs h2,
-.pairs h3 {
+.pairs h2 {
   display: block;
   width: 100%;
   margin-bottom: 9px;
   color: var(--accent);
 }
-#discover .pairs {
-  padding-top: 0;
-}
-.eraLinks a:hover,
 .pairs a:hover,
 #matches a:hover,
 #ranking a:hover {
@@ -651,8 +593,19 @@ dialog input {
   .top nav button:last-child {
     display: none;
   }
-  .side,
-  .side.open .feat-toggle {
+  body:not(.searching) .side {
+    padding: 10px 16px 0;
+    background: none;
+    border: 0;
+  }
+  .side .feat-toggle {
+    margin: 0;
+    padding: 11px 14px;
+    background: var(--surface-1);
+  }
+  body:not(.searching) .side > :not(.feat-toggle),
+  body:not(.detail):not(.searching) .side,
+  .searching .side .feat-toggle {
     display: none;
   }
   .searching .side,
@@ -713,14 +666,6 @@ dialog input {
   .controls .btn {
     padding: 6px;
   }
-  .cover {
-    grid-template-columns: 1fr;
-    gap: 28px;
-    padding-block: 32px;
-  }
-  .cover p {
-    font-size: 16px;
-  }
   #ranking a {
     grid-template-columns: 22px 1fr 80px;
   }
@@ -779,10 +724,6 @@ dialog input {
   }
   #map {
     min-height: 190px;
-  }
-  .cover a,
-  .cover button {
-    padding: 10px;
   }
   #tabs {
     gap: 13px;

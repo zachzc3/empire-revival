@@ -86,7 +86,7 @@ It writes `data/emblems/` and `data/emblems/credits.json`; the choices are in `E
 
 ## Atlas navigation
 
-The default page is the discovery map. Existing links such as `#roman` and `#atlas/ad1/4` still work. Use `#rankings` for the featured maps, `#places` for modern city lookup, and `#build` to combine countries. Custom selections can be shared, for example `#custom-FRA-ITA`. The Share button includes optional group selections in the fragment. PNG cards summarize the base territory and headline estimates.
+The default page lists every featured empire from earliest to latest, with the first one (Rome in AD 1) open: its figures, then its map. Existing links such as `#roman` and `#atlas/ad1/4` still work. Use `#rankings` for the featured maps, `#places` for modern city lookup, and `#build` to combine countries. Custom selections can be shared, for example `#custom-FRA-ITA`. The Share button includes optional group selections in the fragment. PNG cards summarize the base territory and headline estimates.
 
 The Roman timeline adds five Cliopatria snapshots, including `#rome117`. Run `python tools/atlas_extras.py /path/to/alt-history-atlas` after the regular shape build with the same cache and dependencies. It generates the five rome*.json shapes and extras.json with coverage and Natural Earth city coordinates in units.json order. The historical demographic series has no values for the five added years. Timeline charts leave those observations blank. The 395 view combines both courts and the 476 and 565 views follow the eastern empire.
 

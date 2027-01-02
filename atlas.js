@@ -39,11 +39,10 @@ function theme(t) {
       : palette[[...key].reduce((n, c) => n + c.charCodeAt(0), 0) % palette.length]);
   document.documentElement.style.setProperty('--series-1', color);
 }
-function openSearch() {
-  document.body.classList.remove('collapsed');
+function openSearch(typing = true) {
   document.body.classList.add('searching');
   setFeatOpen(true);
-  $('search').focus();
+  if (typing) $('search').focus();
 }
 function initAtlas() {
   for (const r of extras.rome) {
@@ -73,11 +72,10 @@ function initAtlas() {
       o: { ...o, per: o.ppp / o.pop, count: o.countries.length, share: (o.popThen / o.worldPopThen) * 100 },
     };
   });
-  $('browse').onclick = () => {
-    if (!qs('.layout').hidden && innerWidth > 860) document.body.classList.toggle('collapsed');
-    else openSearch();
+  $('dismiss').onclick = () => {
+    document.body.classList.remove('searching');
+    setFeatOpen(false);
   };
-  $('dismiss').onclick = () => document.body.classList.remove('searching');
   const setFullUI = (on) => $('full').setAttribute('aria-pressed', String(on));
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
@@ -94,7 +92,8 @@ function initAtlas() {
       location.hash = d3.shuffle(presets.filter((p) => p.id !== cur?.id))[0].id;
     if (e.target.closest('.featured button,.results button')) $('dismiss').click();
     const id = e.target.dataset.go;
-    if (id) ['browse', 'cmpBtn'].includes(id) ? $(id).click() : $(id).scrollIntoView();
+    if (id === 'search') openSearch();
+    else if (id) id === 'cmpBtn' ? $(id).click() : $(id).scrollIntoView();
   });
   for (const id of ['borders', 'markers', 'layer']) $(id).onchange = () => drawMap(cur, lastO);
   $('full').onclick = () => {
@@ -130,14 +129,13 @@ function initAtlas() {
   };
 }
 function updateNav(h) {
-  const isHome = !h || h === 'home';
   const nav = qs('.top nav');
   if (!nav) return;
   nav.querySelectorAll('a, button').forEach((el) => {
     const href = el.getAttribute('href');
     const on =
       (href && href === '#' + h) ||
-      (el.id === 'browse' && !isHome && !['rankings', 'build', 'places'].includes(h));
+      (el.id === 'browse' && !['rankings', 'build', 'places'].includes(h));
     el.classList.toggle('active', on);
     if (on) el.setAttribute('aria-current', 'page');
     else el.removeAttribute('aria-current');
@@ -145,7 +143,7 @@ function updateNav(h) {
 }
 function showPage(h) {
   const page = $('discover'),
-    active = ['', 'home', 'rankings', 'build', 'places'].includes(h);
+    active = ['rankings', 'build', 'places'].includes(h); // anything else, the bare address included, opens an empire
   $('dismiss').click();
   if ($('viewer')?.classList.contains('is-fullscreen')) {
     $('viewer').classList.remove('is-fullscreen');
@@ -169,48 +167,14 @@ function showPage(h) {
       rankings: 'Empire Rankings · Empire Revival',
       build: 'Build an Empire · Empire Revival',
       places: 'Who Ruled Your City? · Empire Revival',
-    }[h] || 'Empire Revival · The Historical Atlas';
+    }[h];
   if (h === 'rankings') rankings(page);
   else if (h === 'build') builder(page);
-  else if (h === 'places') places(page);
-  else home(page);
+  else places(page);
   return true;
 }
 function suggestions() {
   return '<section class="pairs"><h2>Compare empires</h2><a href="#compare/roman/parthian">Rome & Parthia ↗</a><a href="#compare/british1920/mongol">Britain & Mongolia ↗</a><a href="#compare/byzantine/ottoman">Byzantium & the Ottomans ↗</a><a href="#compare/ussr/russia1914">Soviet Union & Imperial Russia ↗</a></section>';
-}
-function home(page) {
-  page.innerHTML = `<div class="cover"><div><small>THE HISTORICAL ATLAS</small><h1>What if the great empires still existed?</h1><p>Trace their borders and see who lives there today. Compare economies, populations and military power.</p><a href="#roman">Explore Rome →</a><button data-random>Surprise me</button></div>
-  <svg id="world" viewBox="0 0 ${W} ${H}" aria-label="Choose a featured empire"></svg></div>
-  <section><h2>Explore by era</h2><div class="eraLinks">${ERAS.map(([, era]) => `<a href="#rankings?${encodeURIComponent(era)}"><small>${era}</small>${presets.filter((p) => eraOf(p.year) === era).length} maps →</a>`).join('')}</div></section>${suggestions()}`;
-  const world = d3.select('#world');
-  world.append('path').attr('d', path(d3.geoGraticule10())).attr('stroke', '#42606c').attr('fill', 'none');
-  world.append('path').attr('d', landPath).attr('fill', '#56717a');
-  for (const [id, x, y] of [
-    ['roman', 12, 42],
-    ['mongol', 103, 47],
-    ['inca', -72, -13],
-    ['mali', -8, 13],
-    ['aztec', -99, 19],
-    ['mughal', 77, 28],
-    ['qing', 116, 40],
-    ['ottoman', 29, 41],
-    ['british1920', 0, 51],
-    ['brazil1880', -43, -23],
-  ]) {
-    const name = presets.find((p) => p.id === id).title;
-    const a = world
-      .append('a')
-      .attr('href', '#' + id)
-      .attr('aria-label', name)
-      .attr('transform', 'translate(' + proj([x, y]) + ')');
-    a.append('circle')
-      .attr('r', 11)
-      .attr('fill', '#f3cb81')
-      .attr('stroke', '#142f40')
-      .attr('stroke-width', 4);
-    a.append('title').text(name);
-  }
 }
 function rankings(page) {
   const metrics = [
@@ -535,7 +499,7 @@ function addShare(parent) {
     const states = cmp ? [cmp.a, cmp.b] : [cur];
     const field = qs('#share input');
     field.value =
-      location.href.split('?groups=')[0] +
+      (/^#(?!home)./.test(location.hash) ? location.href.split('?groups=')[0] : location.href.split('#')[0] + '#' + cur.tok) +
       '?groups=' +
       states.map((t) => t?.groups.map((g) => +g.on).join('')).join(',');
     $('copy').textContent = 'Copy link';

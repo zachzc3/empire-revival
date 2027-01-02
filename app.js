@@ -636,7 +636,7 @@ function renderFeatured() {
     return head + `<button data-id="${p.id}">${t.flag ? `<img class="mini" src="${esc(t.flag)}" alt="">` : '<span class="mini blank"></span>'}<span class="feat-name"><span>${esc(p.title)}</span>${note ? `<small class="feat-sub">${esc(note)}</small>` : ''}</span><span class="yr">${esc(p.when)}</span></button>`;
   }).join('');
   if ($('featToggleHint')) $('featToggleHint').textContent = `Show (${presets.length})`;
-  $('featToggle').onclick = () => setFeatOpen(!document.querySelector('.side').classList.contains('open'));
+  $('featToggle').onclick = () => openSearch(false);   // phones: the whole list in a sheet
   $('featured').onclick = e => {
     const b = e.target.closest('button');
     if (!b) return;
